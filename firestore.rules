@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// 声屿的同步数据：每个用户只能读写自己 users/{uid} 下的数据。
+//   users/{uid}/subscriptions/{showId}  订阅（feedUrl、title、on、at）
+//   users/{uid}/progress/{episodeId}    收听进度（positionMs、at、updatedAt）
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // 其余一律拒绝
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

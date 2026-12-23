@@ -1,0 +1,8 @@
+# flutter gen-l10n 配置：中文 ARB 为模板，生成代码放在 lib/l10n 里（随源码提交）。
+arb-dir: lib/l10n
+template-arb-file: app_zh.arb
+output-dir: lib/l10n
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+required-resource-attributes: false

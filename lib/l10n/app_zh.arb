@@ -1,0 +1,419 @@
+{
+  "@@locale": "zh",
+  "home": "首页",
+  "library": "资料库",
+  "me": "我的",
+  "settings": "设置",
+  "search": "搜索",
+  "back": "返回",
+  "more": "更多",
+  "cancel": "取消",
+  "onboardingTitle": "把好声音，\n装进口袋。",
+  "onboardingBody": "精选节目、智能推荐、离线收听。先选几个你感兴趣的话题。",
+  "startListening": "开始收听",
+  "noSignUp": "无需注册，选好即可开始",
+  "discover": "发现",
+  "listen": "收听",
+  "continueListening": "继续收听",
+  "forYou": "为你推荐",
+  "seeAll": "查看全部",
+  "editorsPick": "编辑精选 · 本周",
+  "playCollection": "收听合集",
+  "charts": "热门榜单",
+  "fullCharts": "完整榜单",
+  "pickTitle": "三档节目，\n读懂城市的另一面",
+  "pickBody": "城市、空间与地方记忆：编辑部的周末收听清单。",
+  "loadingCharts": "正在加载榜单…",
+  "chartsFailed": "榜单没加载出来",
+  "latest": "最新",
+  "emptyHomeTitle": "这里还是空的",
+  "emptyHomeBody": "搜索你想听的节目，订阅后新单集会出现在这里。",
+  "searchHint": "节目、单集、主播",
+  "searchHintSimple": "节目、主播或 RSS 链接",
+  "addByRss": "粘贴 RSS 链接 / 导入 OPML",
+  "recentSearches": "最近搜索",
+  "hotSearches": "热门搜索",
+  "browseCategories": "按分类浏览",
+  "clear": "清除",
+  "remove": "删除",
+  "shows": "节目",
+  "episodes": "单集",
+  "hosts": "主播",
+  "searchEmptyHint": "输入节目名或主播搜索，\n也可以直接粘贴 RSS 链接。",
+  "subscribe": "订阅",
+  "subscribed": "已订阅",
+  "latestEpisode": "最新一集",
+  "expand": "展开简介",
+  "allEpisodes": "全部单集",
+  "notify": "新单集通知",
+  "share": "分享",
+  "download": "下载",
+  "addToQueue": "加入待播",
+  "about": "关于",
+  "similarShows": "相似节目",
+  "played": "已播完",
+  "downloaded": "已下载",
+  "newBadge": "新",
+  "tabSubscriptions": "订阅",
+  "tabDownloads": "下载",
+  "tabHistory": "历史",
+  "emptyDownloadsTitle": "还没有下载的单集",
+  "emptyDownloadsBody": "下载后可离线收听，通勤、飞行时也不怕断网。",
+  "emptyHistoryTitle": "还没有收听记录",
+  "emptyHistoryBody": "听过的单集会出现在这里，随时接着听。",
+  "interestTopics": "感兴趣的话题",
+  "interestTopicsBody": "首页「为你推荐」按这些话题来；一个都不选，就显示编辑推荐。",
+  "topicsChosen": "{count, plural, =0{未选} other{已选 {count} 个}}",
+  "@topicsChosen": {"placeholders": {"count": {"type": "int"}}},
+  "goDiscover": "去发现节目",
+  "today": "今天",
+  "yesterday": "昨天",
+  "sort": "排序",
+  "add": "添加",
+  "recentlyUpdated": "最近更新",
+  "autoDownload": "自动下载新单集",
+  "autoDownloadSub": "仅 Wi‑Fi · 每个节目保留 3 集",
+  "autoDownloadShort": "自动下载",
+  "allListened": "已听完",
+  "guest": "本机用户",
+  "signInSync": "登录同步",
+  "localOnly": "未登录 · 订阅与进度保存在本机",
+  "proUntil": "会员有效期至 [到期日期]",
+  "layoutMode": "界面模式",
+  "rich": "丰富模式",
+  "richSub": "推荐、精选、榜单一应俱全（默认）",
+  "simple": "简洁模式",
+  "simpleSub": "首页只有你的订阅，内容自己搜索添加",
+  "simpleShort": "简洁",
+  "richShort": "丰富",
+  "language": "语言",
+  "theme": "主题",
+  "playback": "播放",
+  "defaultSpeed": "默认倍速",
+  "autoplay": "连续播放",
+  "newEpisodeAlerts": "新单集通知",
+  "trimSilence": "跳过静音片段",
+  "general": "通用",
+  "downloadsStorage": "下载与存储",
+  "wifiOnly": "仅 Wi‑Fi",
+  "opml": "导入 / 导出 OPML",
+  "help": "帮助与反馈",
+  "signInToSync": "登录以同步订阅",
+  "tapToCycle": "点击右侧数值即可切换",
+  "offLong": "关闭",
+  "on": "开",
+  "off": "关",
+  "nowPlaying": "正在播放",
+  "chapters": "章节",
+  "speed": "播放速度",
+  "boosting": "2× 加速中",
+  "collapse": "收起播放器",
+  "expandPlayer": "展开播放器",
+  "play": "播放",
+  "pause": "暂停",
+  "back15": "后退 15 秒",
+  "fwd30": "快进 30 秒",
+  "longPressHint": "长按播放键可临时 2×",
+  "skipIntro": "跳过片头",
+  "sleepTimer": "睡眠定时",
+  "offline": "离线模式 · 仅显示已下载内容",
+  "networkError": "网络开小差了",
+  "retry": "重新加载",
+  "addByRssLink": "通过 RSS 链接添加",
+  "rssLinkHint": "粘贴播客的 RSS 地址",
+  "importOpml": "导入 OPML",
+  "importOpmlSub": "从其他播客 App 导出的订阅文件",
+  "exportOpml": "导出 OPML",
+  "exportOpmlSub": "把订阅带到其他播客 App",
+  "loadingFeed": "正在读取节目…",
+  "nothingToExport": "还没有可以导出的 RSS 订阅",
+  "errorOffline": "网络不可用，请稍后再试",
+  "errorNotFeed": "这个链接不是播客 RSS",
+  "errorNotOpml": "这个文件不是 OPML",
+  "searching": "正在搜索…",
+  "noResults": "没有找到相关节目",
+  "appName": "声屿",
+  "@appName": {
+    "description": "应用名，引导页 logo 旁与窗口标题"
+  },
+  "episodeCount": "{n} 集",
+  "@episodeCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "minutes": "{m} 分钟",
+  "@minutes": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "remaining": "剩余 {m} 分钟",
+  "@remaining": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "unplayed": "{n} 集未播",
+  "@unplayed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "showsSummary": "{shows} 个节目 · {unplayed} 集未播",
+  "@showsSummary": {
+    "placeholders": {
+      "shows": {
+        "type": "int"
+      },
+      "unplayed": {
+        "type": "int"
+      }
+    }
+  },
+  "storageUsed": "已用 {size}",
+  "@storageUsed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageFree": "设备剩余 {size}",
+  "@storageFree": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsSummary": "共 {eps} 集 · 占用 {mb} MB",
+  "@downloadsSummary": {
+    "placeholders": {
+      "eps": {
+        "type": "int"
+      },
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "seconds": "{n} 秒",
+  "@seconds": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "chaptersSummary": "{n} 个章节 · {minutes} 分钟",
+  "@chaptersSummary": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "importing": "正在导入 {done}/{total}…",
+  "@importing": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "importResult": "已导入 {ok} 个节目{failed, plural, =0{} other{，{failed} 个失败}}",
+  "@importResult": {
+    "placeholders": {
+      "ok": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "refreshFailed": "有 {n} 个节目刷新失败",
+  "@refreshFailed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "topicTech": "科技",
+  "topicBusiness": "商业",
+  "topicCulture": "人文",
+  "topicHistory": "历史",
+  "topicHealth": "健康",
+  "topicComedy": "喜剧",
+  "topicTravel": "旅行",
+  "topicPsychology": "心理",
+  "categoryAll": "全部",
+  "themeLight": "浅色",
+  "themeDark": "深色",
+  "themeSystem": "跟随系统",
+  "categoryTechSub": "AI · 互联网 · 数码",
+  "categoryBusinessSub": "创业 · 投资 · 职场",
+  "categoryCultureSub": "读书 · 艺术 · 哲学",
+  "categoryHistorySub": "古代 · 近代 · 人物",
+  "categoryHealthSub": "冥想 · 睡眠 · 运动",
+  "categoryComedySub": "脱口秀 · 闲聊",
+  "weekdays": "周一,周二,周三,周四,周五,周六,周日",
+  "@weekdays": {
+    "description": "逗号分隔的 7 个星期简称，周一在前"
+  },
+  "monthDay": "{month}月{day}日",
+  "@monthDay": {
+    "placeholders": {
+      "month": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      },
+      "monthName": {
+        "type": "String"
+      }
+    },
+    "description": "不带年份的日期；中文用 month，英文用 monthName"
+  },
+  "yearMonthDay": "{year}年{month}月{day}日",
+  "@yearMonthDay": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      },
+      "monthName": {
+        "type": "String"
+      }
+    }
+  },
+  "monthNames": "1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月",
+  "@monthNames": {
+    "description": "逗号分隔的 12 个月份简称"
+  },
+  "signInTitle": "登录以同步订阅和收听进度",
+  "signInNote": "只同步订阅和收听进度。不登录也能正常使用。",
+  "signInApple": "通过 Apple 登录",
+  "signInGoogle": "通过 Google 登录",
+  "signInUnavailable": "登录服务暂未开通，数据会继续保存在本机",
+  "signInFailed": "登录失败，请稍后再试",
+  "signOut": "退出登录",
+  "signedOutNote": "已退出登录，订阅和进度仍保存在本机",
+  "signedIn": "已登录",
+  "syncing": "正在同步…",
+  "synced": "已同步",
+  "syncFailed": "同步失败，点此重试",
+  "sleepEndOfEpisode": "本集结束",
+  "noChapters": "这一集没有章节信息",
+  "deleteDownloadTitle": "删除下载？",
+  "deleteDownloadBody": "「{title}」会从本机删除，之后仍可在线收听。",
+  "@deleteDownloadBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "delete": "删除",
+  "cancelDownload": "取消下载",
+  "downloadFailed": "下载失败，点按重试",
+  "downloadingPercent": "下载中 {percent}%",
+  "@downloadingPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "waitingDownload": "等待下载",
+  "markPlayed": "标记为已听",
+  "markUnplayed": "标记为未听",
+  "goToShow": "查看节目",
+  "removeDownload": "删除下载",
+  "copyRss": "复制 RSS 链接",
+  "rssCopied": "已复制 RSS 链接",
+  "refreshShow": "刷新节目",
+  "markAllPlayed": "全部标为已听",
+  "unsubscribe": "取消订阅",
+  "sleepOff": "关闭",
+  "sleepMinutes": "{n} 分钟",
+  "@sleepMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "upNext": "待播",
+  "addedToQueue": "已加入待播",
+  "removeFromQueue": "移出待播",
+  "sortRecent": "最近更新",
+  "sortTitle": "名称",
+  "sortUnplayed": "未听最多",
+  "topInCategory": "{category}热门",
+  "@topInCategory": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "noShowsInCategory": "这个分类下还没有节目",
+  "showNotes": "单集简介",
+  "noShowNotes": "这一集没有简介",
+  "loadingCollection": "正在读取合集里的节目…",
+  "collectionFailed": "合集里的节目都没读取到",
+  "appVersion": "版本 {version}",
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "faq1q": "怎么订阅不在搜索结果里的节目？",
+  "faq1a": "在资料库右上角点「+」，选「通过 RSS 链接添加」，粘贴节目的 RSS 地址即可。也可以直接把 RSS 链接粘贴到搜索框。",
+  "faq2q": "怎么从其他播客 App 搬过来？",
+  "faq2a": "在原来的 App 里导出 OPML 文件，然后在「我的 → 导入 / 导出 OPML」里导入。",
+  "faq3q": "没有网络时能听吗？",
+  "faq3a": "点单集旁的下载按钮，或在设置里打开自动下载（仅 Wi‑Fi）。已下载的单集在资料库的「下载」里。",
+  "faq4q": "换手机后订阅和进度还在吗？",
+  "faq4a": "用 Apple 或 Google 账号登录后，订阅和收听进度会自动同步；没登录时只保存在本机。",
+  "faq5q": "「待播」是什么？",
+  "faq5a": "在单集旁点「加入待播」，当前这集播完会接着按顺序放，放过的自动移出。排了内容时，资料库「订阅」页最上面会显示待播列表。",
+  "filterUnplayed": "未播",
+  "sortNewest": "最新",
+  "sortOldest": "最早",
+  "version": "版本",
+  "backAgainToExit": "再滑一次退出",
+  "lookStyle": "外观风格",
+  "lookBlock": "色块",
+  "lookClassic": "经典",
+  "greetMorning": "早上\n听什么",
+  "greetDay": "今天\n听什么",
+  "greetNight": "今晚\n听什么",
+  "pickTopicsTitle": "你平时\n爱听什么？",
+  "pickTopicsBody": "选几个感兴趣的话题"
+}

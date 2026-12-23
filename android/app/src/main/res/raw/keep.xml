@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  release 构建会删掉代码里没有直接引用的资源。通知栏小图标只在 Dart 里按名字传给 audio_service
+  （main.dart 的 androidNotificationIcon），Java 侧用 getIdentifier 查找，资源压缩看不到这个引用。
+  图标被删后 setSmallIcon(0) 会让前台服务崩溃，表现为「一播放就闪退」（2026-10-05 用户手机上出现过）。
+  test/android_resources_test.dart 会检查这里和 main.dart 保持一致。
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_shengyu" />

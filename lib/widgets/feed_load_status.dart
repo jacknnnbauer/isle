@@ -1,0 +1,51 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/sample_data.dart';
+import '../state/feeds.dart';
+import '../state/settings.dart';
+import '../theme/tokens.dart';
+
+/// 节目页单集列表的位置：RSS 还在读时显示加载中，失败时显示原因和重试。
+/// 只在这个节目还没有任何单集时出现（有缓存时后台刷新不打扰）。
+class FeedLoadStatus extends ConsumerWidget {
+  const FeedLoadStatus({super.key, required this.showId, required this.hasEpisodes});
+  final String showId;
+  final bool hasEpisodes;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(feedLoadProvider)[showId];
+    if (hasEpisodes || status == null) return const SizedBox.shrink();
+    final s = ref.watch(stringsProvider);
+    final c = context.colors;
+    final style = context.text.bodyMedium?.copyWith(color: c.textTertiary);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.page, vertical: Space.xxl),
+      child: status == FeedLoad.loading
+          ? Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: c.accent)),
+                const SizedBox(width: 12),
+                Flexible(child: Text(s.loadingFeed, style: style)),
+              ],
+            )
+          : Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(s.errorOffline, style: style),
+                TextButton(
+                  onPressed: () {
+                    final url = showById(showId).feedUrl;
+                    if (url != null) ref.read(feedLoadProvider.notifier).load(url);
+                  },
+                  style: TextButton.styleFrom(minimumSize: const Size(44, 44), foregroundColor: c.accent),
+                  child: Text(s.retry),
+                ),
+              ],
+            ),
+    );
+  }
+}
