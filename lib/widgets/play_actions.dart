@@ -29,12 +29,12 @@ Future<void> playCollection(BuildContext context, WidgetRef ref, List<Show> show
   final s = ref.read(stringsProvider);
   final missing = [
     for (final show in shows)
-      if (show.feedUrl != null && !ref.read(feedsProvider).containsKey(show.id)) show.feedUrl!,
+      if (show.feedUrl != null && !ref.read(feedsProvider).containsKey(show.id)) show,
   ];
   if (missing.isNotEmpty) {
     await withProgress(context, ValueNotifier(s.loadingCollection), () async {
       await Future.wait([
-        for (final url in missing) ref.read(feedsProvider.notifier).fetch(url).then((_) {}, onError: (_) {}),
+        for (final show in missing) _loadLatest(ref, show),
       ]);
     });
     if (!context.mounted) return;
@@ -49,6 +49,17 @@ Future<void> playCollection(BuildContext context, WidgetRef ref, List<Show> show
     return;
   }
   playEpisodes(context, ref, latest);
+}
+
+/// 只要最新一集，先向 Apple 目录要最近几集；要不到再读整个 RSS。
+Future<void> _loadLatest(WidgetRef ref, Show show) async {
+  final feeds = ref.read(feedsProvider.notifier);
+  if (await feeds.showRecent(show)) return;
+  try {
+    await feeds.fetch(show.feedUrl!);
+  } on Object {
+    // 读不到的节目跳过，由调用方统一提示。
+  }
 }
 
 /// 小圆形播放键（行尾用）：整行点了进详情，点它直接播放。

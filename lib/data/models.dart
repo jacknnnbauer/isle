@@ -14,6 +14,7 @@ class Show {
     this.episodeCount = 0,
     this.feedUrl,
     this.imageUrl,
+    this.appleId,
   });
 
   final String id;
@@ -37,8 +38,13 @@ class Show {
   /// 封面图地址（itunes:image）。
   final String? imageUrl;
 
-  /// 换一张封面（读完 RSS 后保留更小的 Apple 封面用）。
-  Show withImage(String url) => Show(
+  /// Apple 播客的节目 id，用来快速取最近几集；不是从 Apple 目录来的为 null。
+  final String? appleId;
+
+  /// 读完 RSS 后保留 Apple 目录里已知的信息：更小的封面、节目 id。为 null 的保持原样。
+  Show withApple({String? image, String? id}) => _copy(imageUrl: image ?? imageUrl, appleId: id ?? appleId);
+
+  Show _copy({required String? imageUrl, required String? appleId}) => Show(
         id: id,
         title: title,
         author: author,
@@ -50,7 +56,8 @@ class Show {
         circleAt: circleAt,
         episodeCount: episodeCount,
         feedUrl: feedUrl,
-        imageUrl: url,
+        imageUrl: imageUrl,
+        appleId: appleId,
       );
 
   /// 列表里的副标题：分类 · 更新频率，缺哪项省哪项。
@@ -69,6 +76,7 @@ class Show {
         'episodeCount': episodeCount,
         'feedUrl': feedUrl,
         'imageUrl': imageUrl,
+        'appleId': appleId,
       };
 
   factory Show.fromJson(Map<String, dynamic> j) => Show(
@@ -87,6 +95,7 @@ class Show {
         episodeCount: j['episodeCount'] as int,
         feedUrl: j['feedUrl'] as String?,
         imageUrl: j['imageUrl'] as String?,
+        appleId: j['appleId'] as String?,
       );
 }
 
@@ -145,7 +154,31 @@ class Episode {
   /// 发布时间（RSS pubDate）；示例数据里没有。
   final DateTime? published;
 
+  /// 换一个 id，其余不变（见 rss.dart 的 _keepIds）。
+  Episode withId(String id) => _with(id: id);
+
   Episode copyWith({
+    String? dateLabel,
+    Duration? listened,
+    bool? isNew,
+    bool? downloaded,
+    int? sizeMb,
+    String? playedOn,
+    DateTime? playedAt,
+  }) =>
+      _with(
+        id: id,
+        dateLabel: dateLabel,
+        listened: listened,
+        isNew: isNew,
+        downloaded: downloaded,
+        sizeMb: sizeMb,
+        playedOn: playedOn,
+        playedAt: playedAt,
+      );
+
+  Episode _with({
+    required String id,
     String? dateLabel,
     Duration? listened,
     bool? isNew,
@@ -212,21 +245,26 @@ class Episode {
 
 /// 一个订阅源：节目信息 + 单集（新的在前）+ 抓取时间。
 class Feed {
-  const Feed({required this.show, required this.episodes, required this.fetchedAt});
+  const Feed({required this.show, required this.episodes, required this.fetchedAt, this.partial = false});
 
   final Show show;
   final List<Episode> episodes;
   final DateTime fetchedAt;
 
+  /// 只有最近几集（来自 Apple 目录），完整的 RSS 还没读到。
+  final bool partial;
+
   Map<String, Object?> toJson() => {
         'show': show.toJson(),
         'episodes': [for (final e in episodes) e.toJson()],
         'fetchedAt': fetchedAt.millisecondsSinceEpoch,
+        if (partial) 'partial': true,
       };
 
   factory Feed.fromJson(Map<String, dynamic> j) => Feed(
         show: Show.fromJson(j['show'] as Map<String, dynamic>),
         episodes: [for (final e in j['episodes'] as List) Episode.fromJson(e as Map<String, dynamic>)],
         fetchedAt: DateTime.fromMillisecondsSinceEpoch(j['fetchedAt'] as int),
+        partial: j['partial'] as bool? ?? false,
       );
 }

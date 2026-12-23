@@ -8,19 +8,46 @@ import '../theme/tokens.dart';
 import 'now_playing_orb.dart';
 
 /// 色块外观的底栏：实心深色胶囊，选中项是一块更宽的日光黄，弹着滑过去。右侧仍是播放圈。
-class BlockDock extends ConsumerWidget {
+/// 可以按住左右滑：黄块跟手，松手落到最近的一项并切过去。
+class BlockDock extends ConsumerStatefulWidget {
   const BlockDock({super.key, required this.index, required this.onTap});
   final int index;
   final ValueChanged<int> onTap;
 
+  @override
+  ConsumerState<BlockDock> createState() => _BlockDockState();
+}
+
+class _BlockDockState extends ConsumerState<BlockDock> {
   static const _height = 64.0;
   static const _pad = 7.0;
 
   /// 选中项的宽度是其他项的 1.4 倍。
   static const _wide = 1.4;
 
+  static const _count = 3;
+
+  /// 拖动中黄块的位置，以 Tab 序号为单位；没在拖时为 null。
+  double? _drag;
+
+  void _dragTo(double p) {
+    final before = _drag?.round() ?? widget.index;
+    setState(() => _drag = p.clamp(0.0, _count - 1.0));
+    if (_drag!.round() != before) HapticFeedback.selectionClick();
+  }
+
+  void _dragEnd(double velocity) {
+    // 带一点惯性：快速一甩能越过半格。
+    final i = (_drag! + velocity * 0.08).round().clamp(0, _count - 1);
+    if (i != _drag!.round()) HapticFeedback.selectionClick();
+    setState(() => _drag = null);
+    if (i != widget.index) widget.onTap(i);
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    // 拖动时按离得最近的一项排版，字色和宽度跟着黄块走。
+    final index = _drag?.round() ?? widget.index;
     final s = ref.watch(stringsProvider);
     final labels = [s.home, s.library, s.me];
     return Row(
@@ -35,13 +62,14 @@ class BlockDock extends ConsumerWidget {
               double left(int i) => unit * (i + (i > index ? _wide - 1 : 0));
               double width(int i) => unit * (i == index ? _wide : 1);
               const d = Duration(milliseconds: 380);
-              return Stack(
+              final bar = Stack(
                 clipBehavior: Clip.none,
                 children: [
                   AnimatedPositioned(
-                    duration: d,
-                    curve: Curves.easeOutBack,
-                    left: left(index),
+                    key: const ValueKey('dock-pill'),
+                    duration: _drag == null ? d : const Duration(milliseconds: 90),
+                    curve: _drag == null ? Curves.easeOutBack : Curves.easeOut,
+                    left: unit * (_drag ?? index),
                     width: width(index),
                     top: 0,
                     bottom: 0,
@@ -67,7 +95,7 @@ class BlockDock extends ConsumerWidget {
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
                             if (i != index) HapticFeedback.selectionClick();
-                            onTap(i);
+                            widget.onTap(i);
                           },
                           child: Center(
                             child: Padding(
@@ -89,6 +117,14 @@ class BlockDock extends ConsumerWidget {
                       ),
                     ),
                 ],
+              );
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragStart: (d) => _dragTo(d.localPosition.dx / unit - _wide / 2),
+                onHorizontalDragUpdate: (d) => _dragTo(_drag! + d.delta.dx / unit),
+                onHorizontalDragEnd: (d) => _dragEnd(d.velocity.pixelsPerSecond.dx / unit),
+                onHorizontalDragCancel: () => setState(() => _drag = null),
+                child: bar,
               );
             }),
           ),

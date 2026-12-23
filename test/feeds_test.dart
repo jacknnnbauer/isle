@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,6 +15,7 @@ import 'package:podcast_app/data/opml.dart';
 import 'package:podcast_app/data/remote.dart';
 import 'package:podcast_app/data/rss.dart';
 import 'package:podcast_app/data/sample_data.dart';
+import 'package:podcast_app/state/downloads.dart';
 import 'package:podcast_app/state/feeds.dart';
 import 'package:podcast_app/state/library.dart';
 import 'package:podcast_app/state/storage.dart';
@@ -199,5 +201,145 @@ void main() {
     server['https://html.test/'] = '<html><body>不是 RSS</body></html>';
     expect(c.read(feedsProvider.notifier).subscribe('https://none.test/rss'), throwsA(isA<NetworkException>()));
     expect(c.read(feedsProvider.notifier).subscribe('https://html.test/'), throwsA(isA<FeedFormatException>()));
+  });
+
+  /// Apple 目录的回答：每个 (guid, 音频地址, 标题) 一集，越靠前越新。
+  String appleEpisodes(List<(String, String, String)> eps) => jsonEncode({
+        'results': [
+          {'kind': 'podcast', 'collectionId': 77, 'feedUrl': 'https://a.test/rss'},
+          for (final (i, (guid, url, title)) in eps.indexed)
+            {
+              'kind': 'podcast-episode',
+              'collectionId': 77,
+              'episodeGuid': guid,
+              'episodeUrl': url,
+              'trackName': title,
+              'trackTimeMillis': 60000,
+              'releaseDate': '2024-09-0${9 - i}T08:00:00Z',
+            },
+        ],
+      });
+
+  group('先显示最近几集', () {
+    const feed = 'https://a.test/rss';
+    final id = showIdFor(feed);
+    late Completer<void> rssGate;
+    late int appleCalls;
+    late String? rss;
+    late String? apple;
+
+    ProviderContainer start() {
+      registerPreviewShow(previewShow(feedUrl: feed, title: '甲节目', appleId: '77', episodeCount: 5));
+      final c = ProviderContainer(overrides: [
+        prefsProvider.overrideWithValue(prefs),
+        feedCacheProvider.overrideWithValue(FeedCache(dir)),
+        audioHandlerProvider.overrideWithValue(TestAudioHandler()),
+        remoteProvider.overrideWithValue(Remote(MockClient((req) async {
+          String? body;
+          if (req.url.host == 'itunes.apple.com') {
+            appleCalls++;
+            body = apple;
+          } else {
+            await rssGate.future;
+            body = rss;
+          }
+          return body == null ? http.Response('', 403) : http.Response.bytes(utf8.encode(body), 200);
+        }))),
+      ]);
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    Future<void> until(bool Function() ok) async {
+      for (var i = 0; i < 200 && !ok(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(ok(), isTrue);
+    }
+
+    setUp(() {
+      rssGate = Completer<void>();
+      appleCalls = 0;
+      rss = _rss('甲节目', episodes: 5);
+      // 第二集的 guid 和 RSS 里的不同，音频地址相同。
+      apple = appleEpisodes([
+        ('甲节目-5', 'https://cdn.test/甲节目-5.mp3', '甲节目 第5集'),
+        ('other-guid', 'https://cdn.test/甲节目-4.mp3', '甲节目 第4集'),
+      ]);
+    });
+    tearDown(() => prefetchRecentEpisodes = false);
+
+    test('RSS 还没回来就有单集；读完换成完整列表，已显示的单集 id 不变、进度还在', () async {
+      final c = start();
+      final loading = c.read(feedLoadProvider.notifier).load(feed);
+      await until(() => c.read(feedsProvider).containsKey(id));
+      expect(c.read(feedsProvider)[id]!.partial, isTrue);
+      final early = c.read(episodesProvider).ofShow(id);
+      expect(early.map((e) => e.title), ['甲节目 第5集', '甲节目 第4集']);
+      expect(c.read(feedLoadProvider)[id], FeedLoad.loading);
+      c.read(progressProvider.notifier).save(early[1].id, const Duration(seconds: 30));
+
+      rssGate.complete();
+      await loading;
+      final full = c.read(episodesProvider).ofShow(id);
+      expect(c.read(feedsProvider)[id]!.partial, isFalse);
+      expect(full, hasLength(5));
+      expect(full.take(2).map((e) => e.id), early.map((e) => e.id));
+      expect(full[1].listened, const Duration(seconds: 30));
+      expect(c.read(feedLoadProvider)[id], isNull);
+      // 存盘的是完整列表，重启后 id 也不变。
+      final again = start();
+      expect(again.read(feedsProvider)[id]!.partial, isFalse);
+      expect(again.read(episodesProvider).ofShow(id).map((e) => e.id), full.map((e) => e.id));
+      // 再刷新一次，id 仍然不变。
+      await again.read(feedsProvider.notifier).fetch(feed);
+      expect(again.read(episodesProvider).ofShow(id).map((e) => e.id), full.map((e) => e.id));
+    });
+
+    test('预取过的节目：点开的同一刻就有单集，不用再问 Apple；重复预取不重复请求', () async {
+      prefetchRecentEpisodes = true;
+      final c = start();
+      final shows = [showById(id)];
+      await Future.wait([
+        c.read(feedsProvider.notifier).prefetch(shows),
+        c.read(feedsProvider.notifier).prefetch(shows),
+      ]);
+      await c.read(feedsProvider.notifier).prefetch(shows);
+      expect(appleCalls, 1);
+      expect(c.read(feedsProvider), isEmpty, reason: '只是预取，不进资料库和搜索');
+
+      final loading = c.read(feedLoadProvider.notifier).load(feed);
+      expect(c.read(episodesProvider).ofShow(id), hasLength(2));
+      expect(appleCalls, 1);
+      rssGate.complete();
+      await loading;
+      expect(c.read(episodesProvider).ofShow(id), hasLength(5));
+    });
+
+    test('RSS 被服务器拒绝：保留 Apple 给的最近单集，不算失败；两边都不行才算失败', () async {
+      rss = null;
+      rssGate.complete();
+      final c = start();
+      await c.read(feedLoadProvider.notifier).load(feed);
+      expect(c.read(feedLoadProvider)[id], FeedLoad.recentOnly);
+      expect(c.read(episodesProvider).ofShow(id), hasLength(2));
+
+      // 排在还没写完的缓存后面写一份坏的：下次启动会丢掉它，等于没有缓存。
+      await c.read(feedCacheProvider).save(id, '坏的');
+      apple = null;
+      final offline = start();
+      await offline.read(feedLoadProvider.notifier).load(feed);
+      expect(offline.read(feedLoadProvider)[id], FeedLoad.failed);
+    });
+
+    test('只有最近几集时就订阅了：之后补齐的旧单集不当成新单集自动下载', () async {
+      final c = start();
+      expect(await c.read(feedsProvider.notifier).showRecent(showById(id)), isTrue);
+      c.read(subscriptionsProvider.notifier).toggle(id);
+      rssGate.complete();
+      expect(await c.read(feedsProvider.notifier).refreshAll(), 0);
+      expect(c.read(episodesProvider).ofShow(id), hasLength(5));
+      expect(c.read(downloadsProvider), isEmpty);
+    });
   });
 }

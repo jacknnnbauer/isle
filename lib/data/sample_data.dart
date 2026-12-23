@@ -275,6 +275,9 @@ String? knownAppleArtwork(String id) {
   return null;
 }
 
+/// 这个节目已知的 Apple 节目 id；没有为 null。
+String? knownAppleId(String id) => _previewShows[id]?.appleId ?? _rssShows[id]?.appleId;
+
 Show showById(String id) =>
     _rssShows[id] ?? _previewShows[id] ?? sampleShows.firstWhere((s) => s.id == id, orElse: () => sampleShows.first);
 

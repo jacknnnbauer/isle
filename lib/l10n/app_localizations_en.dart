@@ -398,6 +398,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadingFeed => 'Loading show…';
 
   @override
+  String get loadingOlder => 'Loading older episodes…';
+
+  @override
+  String recentOnly(int n) {
+    return 'Only the latest $n episodes are available right now.';
+  }
+
+  @override
   String get nothingToExport => 'No RSS subscriptions to export yet';
 
   @override

@@ -286,6 +286,7 @@ class DiscoverNotifier extends Notifier<Discover> {
       List<SearchResult> charts, Map<String, String> art, List<SearchResult> forYou, ChartsStatus status) {
     Show show(SearchResult r) => previewShow(
           feedUrl: r.feedUrl,
+          appleId: r.itunesId,
           title: r.title,
           author: r.author,
           category: r.category,
@@ -363,12 +364,15 @@ final categoryShowsProvider = FutureProvider.family<List<Show>, int>((ref, topic
     ];
   }
   final results = await ref.read(catalogProvider).topCharts(english: english, genre: topicGenres[topic]);
-  return [for (final r in results) showFromResult(r)];
+  final shows = [for (final r in results) showFromResult(r)];
+  unawaited(ref.read(feedsProvider.notifier).prefetch(shows));
+  return shows;
 });
 
 /// 搜索 / 榜单结果转成预览节目（id 与读取 RSS 后一致）。
 Show showFromResult(SearchResult r) => previewShow(
       feedUrl: r.feedUrl,
+      appleId: r.itunesId,
       title: r.title,
       author: r.author,
       category: r.category,
@@ -381,5 +385,7 @@ final fullChartsProvider = FutureProvider<List<Show>>((ref) async {
   final english = ref.watch(settingsProvider.select((s) => s.locale.languageCode == 'en'));
   if (!english && showDemoContent) return sampleShows;
   final results = await ref.read(catalogProvider).topCharts(english: english, limit: 50);
-  return [for (final r in results) showFromResult(r)];
+  final shows = [for (final r in results) showFromResult(r)];
+  unawaited(ref.read(feedsProvider.notifier).prefetch(shows));
+  return shows;
 });

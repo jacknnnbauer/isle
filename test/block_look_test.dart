@@ -116,6 +116,44 @@ void main() {
     });
   });
 
+  testWidgets('底栏按住左右滑：首页 → 资料库 → 我的，再滑回来；滑一点点就松手回原位', (tester) async {
+    final c = await openBlock(tester);
+    String where() => c.read(routerProvider).routerDelegate.currentConfiguration.uri.path;
+    Finder tab(String label) => find.descendant(of: find.byType(BlockDock), matching: find.text(label));
+    double pill() => tester.getCenter(find.byKey(const ValueKey('dock-pill'))).dx;
+    Future<void> slide(String from, double dx) async {
+      await tester.timedDrag(tab(from), Offset(dx, 0), const Duration(milliseconds: 600));
+      await settle(tester);
+    }
+
+    final step = tester.getCenter(tab('我的')).dx - tester.getCenter(tab('资料库')).dx;
+    final start = pill();
+    await slide('首页', step);
+    expect(where(), '/library');
+    expect(pill(), greaterThan(start));
+    await slide('资料库', step);
+    expect(where(), '/me');
+    await slide('我的', -2 * step);
+    expect(where(), '/');
+    expect(pill(), moreOrLessEquals(start, epsilon: 1));
+    await slide('首页', 25);
+    expect(where(), '/');
+    expect(pill(), moreOrLessEquals(start, epsilon: 1));
+
+    // 拖动途中黄块跟着手指走，还没松手不切页。
+    final g = await tester.startGesture(tester.getCenter(tab('首页')));
+    for (var i = 0; i < 10; i++) {
+      await g.moveBy(Offset(step / 10, 0));
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(pill(), greaterThan(start + step * 0.6));
+    expect(where(), '/');
+    await g.up();
+    await settle(tester);
+    expect(where(), '/library');
+  });
+
   group('资料库卡包', () {
     testWidgets('点一下抽出来，再点进节目页', (tester) async {
       final c = await openBlock(tester);

@@ -12,7 +12,8 @@ class FeedFormatException implements Exception {
 }
 
 /// 把播客 RSS（RSS 2.0 + iTunes 扩展）解析成 [Feed]。只做解析，不联网。
-Feed parseFeed(String xml, {required String feedUrl, DateTime? now}) {
+/// [knownIds]：这个节目已经显示过的单集，音频地址 → 单集 id，见 [_keepIds]。
+Feed parseFeed(String xml, {required String feedUrl, DateTime? now, Map<String, String> knownIds = const {}}) {
   final XmlDocument doc;
   try {
     doc = XmlDocument.parse(xml);
@@ -30,7 +31,7 @@ Feed parseFeed(String xml, {required String feedUrl, DateTime? now}) {
     for (final item in items)
       if (_enclosureUrl(item) case final url?)
         Episode(
-          id: '$showId-${_hash(_text(item, 'guid') ?? url).toRadixString(16)}',
+          id: episodeIdFor(showId, _text(item, 'guid') ?? url),
           showId: showId,
           number: switch (_itunes(item, 'episode')) { final n? when n.isNotEmpty => 'E$n', _ => '' },
           title: _text(item, 'title') ?? '',
@@ -61,9 +62,23 @@ Feed parseFeed(String xml, {required String feedUrl, DateTime? now}) {
       feedUrl: feedUrl,
       imageUrl: (image == null || image.isEmpty) ? null : image,
     ),
-    episodes: episodes,
+    episodes: _keepIds(episodes, knownIds),
     fetchedAt: now ?? DateTime.now(),
   );
+}
+
+/// 单集 id 由节目 id 和 guid 派生。
+String episodeIdFor(String showId, String guid) => '$showId-${_hash(guid).toRadixString(16)}';
+
+/// 同一个音频沿用已经用过的 id：Apple 目录里的 guid 有时和 RSS 里的不同（2026-12-23 实测约两成节目有），
+/// 直接换 id 的话，先显示的那几集在完整列表读完后会丢掉进度、打开着的单集页也会失效。
+List<Episode> _keepIds(List<Episode> episodes, Map<String, String> knownIds) {
+  if (knownIds.isEmpty) return episodes;
+  final used = {for (final e in episodes) e.id};
+  return [
+    for (final e in episodes)
+      if (knownIds[e.audioUrl] case final id? when used.add(id)) e.withId(id) else e,
+  ];
 }
 
 /// 还没抓取 RSS 时（如搜索结果）用来显示封面和标题的节目对象，id 与抓取后的一致。
@@ -74,6 +89,7 @@ Show previewShow({
   String category = '',
   String? imageUrl,
   int episodeCount = 0,
+  String? appleId,
 }) {
   final palette = _palette[_hash(feedUrl.trim()) % _palette.length];
   return Show(
@@ -89,6 +105,7 @@ Show previewShow({
     episodeCount: episodeCount,
     feedUrl: feedUrl,
     imageUrl: imageUrl,
+    appleId: appleId,
   );
 }
 

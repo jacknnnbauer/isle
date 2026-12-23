@@ -91,7 +91,7 @@ Future<void> openEpisodeHit(BuildContext context, WidgetRef ref, EpisodeHit hit)
   final s = ref.read(stringsProvider);
   try {
     final id = showIdFor(hit.feedUrl);
-    if (!ref.read(feedsProvider).containsKey(id)) {
+    if (ref.read(feedsProvider)[id]?.partial ?? true) {
       await withProgress(
           context, ValueNotifier(s.loadingFeed), () => ref.read(feedsProvider.notifier).fetch(hit.feedUrl));
     }
@@ -117,8 +117,8 @@ Future<void> openAnyShow(BuildContext context, WidgetRef ref, Show show) async {
       // 还没读过：先用已知的名字和封面进节目页，RSS 在后台读，单集列表处显示加载中。
       registerPreviewShow(show);
       unawaited(ref.read(feedLoadProvider.notifier).load(url));
-    } else if (DateTime.now().difference(cached.fetchedAt) > feedStaleAfter) {
-      // 缓存旧了：先显示缓存，后台刷新。
+    } else if (cached.partial || DateTime.now().difference(cached.fetchedAt) > feedStaleAfter) {
+      // 缓存旧了，或只有最近几集：先显示缓存，后台刷新。
       unawaited(ref.read(feedLoadProvider.notifier).load(url));
     }
   }
@@ -135,8 +135,15 @@ Future<void> toggleSubscribeAny(BuildContext context, WidgetRef ref, Show show) 
     return;
   }
   registerPreviewShow(show); // 记下 Apple 封面，读完 RSS 后继续用它
+  final feeds = ref.read(feedsProvider.notifier);
+  // 有最近几集就先算订阅成功，完整的 RSS 在后台读。
+  if (await feeds.showRecent(show)) {
+    if (!ref.read(subscriptionsProvider).contains(show.id)) ref.read(subscriptionsProvider.notifier).toggle(show.id);
+    unawaited(ref.read(feedLoadProvider.notifier).load(show.feedUrl!));
+    return;
+  }
   try {
-    await ref.read(feedsProvider.notifier).subscribe(show.feedUrl!);
+    await feeds.subscribe(show.feedUrl!);
   } on Object catch (e) {
     if (context.mounted) showToast(context, feedErrorText(ref.read(stringsProvider), e));
   }

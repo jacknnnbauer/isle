@@ -6,7 +6,7 @@ import '../theme/tokens.dart';
 import 'discover_pages.dart';
 
 /// 版本号：和 pubspec.yaml 的 version 保持一致，发版时一起改。
-const appVersion = '0.4.0';
+const appVersion = '0.4.1';
 
 /// 帮助与反馈：常见问题（点了展开答案）+ 版本号。
 class HelpPage extends ConsumerWidget {

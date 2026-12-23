@@ -126,6 +126,15 @@
   "exportOpml": "导出 OPML",
   "exportOpmlSub": "把订阅带到其他播客 App",
   "loadingFeed": "正在读取节目…",
+  "loadingOlder": "正在读取更早的单集…",
+  "recentOnly": "目前只能读到最近 {n} 集。",
+  "@recentOnly": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "nothingToExport": "还没有可以导出的 RSS 订阅",
   "errorOffline": "网络不可用，请稍后再试",
   "errorNotFeed": "这个链接不是播客 RSS",

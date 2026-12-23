@@ -848,6 +848,18 @@ abstract class AppLocalizations {
   /// **'正在读取节目…'**
   String get loadingFeed;
 
+  /// No description provided for @loadingOlder.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取更早的单集…'**
+  String get loadingOlder;
+
+  /// No description provided for @recentOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'目前只能读到最近 {n} 集。'**
+  String recentOnly(int n);
+
   /// No description provided for @nothingToExport.
   ///
   /// In zh, this message translates to:

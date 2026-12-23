@@ -199,6 +199,7 @@ class _BlockShowPageState extends ConsumerState<BlockShowPage> {
           ),
           FeedLoadStatus(showId: show.id, hasEpisodes: eps.isNotEmpty),
           for (final e in listed) _enter('ep-${e.id}', BlockEpisodeRow(episode: e, tone: tone)),
+          FeedLoadStatus(showId: show.id, hasEpisodes: eps.isNotEmpty, footer: true),
         ] else if (tab == 1)
           _enter(
             'about',

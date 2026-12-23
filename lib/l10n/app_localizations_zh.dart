@@ -392,6 +392,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loadingFeed => '正在读取节目…';
 
   @override
+  String get loadingOlder => '正在读取更早的单集…';
+
+  @override
+  String recentOnly(int n) {
+    return '目前只能读到最近 $n 集。';
+  }
+
+  @override
   String get nothingToExport => '还没有可以导出的 RSS 订阅';
 
   @override

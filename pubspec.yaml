@@ -1,7 +1,7 @@
 name: podcast_app
 description: 声屿 Isle，不用注册、打开就能听的播客应用。
 publish_to: "none"
-version: 0.4.0+26
+version: 0.4.1+27
 
 environment:
   sdk: ">=3.5.0 <4.0.0"

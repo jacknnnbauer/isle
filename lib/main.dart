@@ -12,6 +12,7 @@ import 'app.dart';
 import 'audio/audio_handler.dart';
 import 'download/downloader.dart';
 import 'firebase_options.dart';
+import 'state/discover.dart';
 import 'state/downloads.dart';
 import 'state/feeds.dart';
 import 'state/storage.dart';
@@ -63,6 +64,10 @@ Future<void> main() async {
     audioHandlerProvider.overrideWithValue(audio),
   ]);
   runApp(UncontrolledProviderScope(container: container, child: const PodcastApp()));
+  // 首页节目一有就提前取好最近几集，点开时不用等。
+  container.listen(discoverProvider, fireImmediately: true, (_, d) {
+    unawaited(container.read(feedsProvider.notifier).prefetch([...d.recommended, ...d.picks, ...d.charts]));
+  });
   // 启动后在后台刷新已订阅的 RSS；断网时保留缓存，不打扰用户。
   unawaited(container.read(feedsProvider.notifier).refreshAll());
   // 开始接收下载进度（包括重启前就在下载的任务）。

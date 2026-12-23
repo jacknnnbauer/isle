@@ -155,6 +155,7 @@ class _RichShowPageState extends ConsumerState<RichShowPage> {
                         child: EpisodeRow(episode: e),
                       ),
                     ),
+                  FeedLoadStatus(showId: show.id, hasEpisodes: eps.isNotEmpty, footer: true),
                 ] else if (_tab == 1)
                   TabEnter(
                     key: ValueKey('about-$_tab'),

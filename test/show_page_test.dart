@@ -41,7 +41,8 @@ class _GatedRemote extends Remote {
   final bool Function() fail;
 
   @override
-  Future<FetchedFeed> fetchFeed(String feedUrl, {String? preferImage}) async {
+  Future<FetchedFeed> fetchFeed(String feedUrl,
+      {String? preferImage, String? appleId, Map<String, String> Function()? knownIds}) async {
     await gate();
     if (fail()) throw const NetworkException('HTTP 503');
     final feed = parseFeed(_rss, feedUrl: feedUrl);

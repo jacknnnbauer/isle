@@ -114,9 +114,29 @@ class Remote implements PodcastSearch, PodcastCatalog {
   /// 抓取并解析一个 RSS，同时生成缓存用的 JSON。
   /// 大的 RSS 有好几 MB：解码、解析、编码都放在同一个后台 isolate 里，主线程只收结果。
   /// [preferImage]：已知的 Apple 封面（几十 KB），有的话代替 RSS 里常有几百 KB 的原图。
-  Future<FetchedFeed> fetchFeed(String feedUrl, {String? preferImage}) async {
+  /// [appleId]：已知的 Apple 节目 id，记在节目上。
+  /// [knownIds] 在下载完、解析前才取：下载期间可能已经先显示了最近几集。
+  Future<FetchedFeed> fetchFeed(String feedUrl,
+      {String? preferImage, String? appleId, Map<String, String> Function()? knownIds}) async {
     final bytes = await _getBytes(Uri.parse(feedUrl.trim()));
-    return _parseInBackground(bytes, feedUrl.trim(), preferImage);
+    return _parseInBackground(bytes, feedUrl.trim(), preferImage, appleId, knownIds?.call() ?? const {});
+  }
+
+  /// 从 Apple 目录取一批节目各自最近的 [limit] 集（一次请求，每个节目几 KB），按节目 id 返回。
+  /// 完整的 RSS 常有几 MB，先用这个把列表显示出来。没有 [Show.appleId] 或目录里查不到的不在结果里。
+  Future<Map<String, Feed>> recentEpisodes(List<Show> shows, {required bool english, int limit = 20}) async {
+    final byApple = {
+      for (final s in shows)
+        if (s.appleId case final id?) id: s,
+    };
+    if (byApple.isEmpty) return const {};
+    final uri = Uri.https('itunes.apple.com', '/lookup', {
+      'id': byApple.keys.join(','),
+      'entity': 'podcastEpisode',
+      'limit': '$limit',
+      'country': english ? 'US' : 'CN',
+    });
+    return _parseRecentInBackground(await _getBytes(uri), byApple);
   }
 
   @override
@@ -212,15 +232,22 @@ class Remote implements PodcastSearch, PodcastCatalog {
 typedef FetchedFeed = ({Feed feed, String cacheJson});
 
 /// 顶层函数：闭包只捕获参数，不会把 Remote（含 http.Client）带进 isolate。
-Future<FetchedFeed> _parseInBackground(List<int> bytes, String feedUrl, String? preferImage) =>
-    Isolate.run(() => _parse(bytes, feedUrl, preferImage));
+Future<FetchedFeed> _parseInBackground(
+        List<int> bytes, String feedUrl, String? preferImage, String? appleId, Map<String, String> knownIds) =>
+    Isolate.run(() => _parse(bytes, feedUrl, preferImage, appleId, knownIds));
 
-FetchedFeed _parse(List<int> bytes, String feedUrl, String? preferImage) {
+Future<Map<String, Feed>> _parseRecentInBackground(List<int> bytes, Map<String, Show> byApple) =>
+    Isolate.run(() => parseRecentEpisodes(utf8.decode(bytes, allowMalformed: true), byApple));
+
+FetchedFeed _parse(
+    List<int> bytes, String feedUrl, String? preferImage, String? appleId, Map<String, String> knownIds) {
   // 很多 RSS 不在响应头里写 charset，http 包会按 latin1 解码导致中文乱码，所以统一按 UTF-8 解。
-  var feed = parseFeed(utf8.decode(bytes, allowMalformed: true), feedUrl: feedUrl);
-  if (preferImage != null) {
-    feed = Feed(show: feed.show.withImage(preferImage), episodes: feed.episodes, fetchedAt: feed.fetchedAt);
-  }
+  final parsed = parseFeed(utf8.decode(bytes, allowMalformed: true), feedUrl: feedUrl, knownIds: knownIds);
+  final feed = Feed(
+    show: parsed.show.withApple(image: preferImage, id: appleId),
+    episodes: parsed.episodes,
+    fetchedAt: parsed.fetchedAt,
+  );
   return (feed: feed, cacheJson: jsonEncode(feed.toJson()));
 }
 
@@ -240,6 +267,41 @@ List<SearchResult> parseItunesResults(String json) {
           itunesId: r['collectionId']?.toString(),
         ),
   ];
+}
+
+/// 解析 Apple 目录返回的单集，按节目 id 归好；[byApple] 是 Apple 节目 id → 节目。
+Map<String, Feed> parseRecentEpisodes(String json, Map<String, Show> byApple, {DateTime? now}) {
+  final results = (jsonDecode(json) as Map<String, dynamic>)['results'] as List? ?? const [];
+  final episodes = <String, Map<String, Episode>>{};
+  for (final r in results.cast<Map<String, dynamic>>()) {
+    final show = byApple[r['collectionId']?.toString()];
+    final url = r['episodeUrl'] as String?;
+    if (show == null || r['kind'] != 'podcast-episode' || url == null || url.isEmpty) continue;
+    final guid = (r['episodeGuid'] as String?)?.trim() ?? '';
+    final id = episodeIdFor(show.id, guid.isEmpty ? url : guid);
+    (episodes[show.id] ??= {})[id] = Episode(
+      id: id,
+      showId: show.id,
+      number: '',
+      title: r['trackName'] as String? ?? '',
+      summary: plainText(r['description'] as String? ?? r['shortDescription'] as String? ?? ''),
+      dateLabel: '',
+      duration: Duration(milliseconds: (r['trackTimeMillis'] as num?)?.toInt() ?? 0),
+      audioUrl: url,
+      published: DateTime.tryParse(r['releaseDate'] as String? ?? '')?.toLocal(),
+    );
+  }
+  return {
+    for (final show in byApple.values)
+      if (episodes[show.id] case final list?)
+        show.id: Feed(
+          show: show,
+          episodes: list.values.toList()
+            ..sort((a, b) => (b.published ?? DateTime(0)).compareTo(a.published ?? DateTime(0))),
+          fetchedAt: now ?? DateTime.now(),
+          partial: true,
+        ),
+  };
 }
 
 /// 解析旧版 iTunes 分类榜 JSON（feed.entry[].id.attributes.im:id）；只有一条时 entry 是对象而不是数组。

@@ -105,6 +105,7 @@ class _SearchResultsState extends ConsumerState<SearchResults> {
               _ResultTile(
                 show: previewShow(
                   feedUrl: r.feedUrl,
+                  appleId: r.itunesId,
                   title: r.title,
                   author: r.author,
                   category: r.category,

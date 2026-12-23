@@ -93,6 +93,8 @@ class SimpleShowPage extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: Space.pageSimple),
                 child: SimpleEpisodeRow(episode: e),
               ),
+            FeedLoadStatus(
+                showId: show.id, hasEpisodes: ref.watch(episodesProvider).ofShow(show.id).isNotEmpty, footer: true),
           ],
         ),
       ),

@@ -125,6 +125,8 @@
   "exportOpml": "Export OPML",
   "exportOpmlSub": "Take your subscriptions to another app",
   "loadingFeed": "Loading show…",
+  "loadingOlder": "Loading older episodes…",
+  "recentOnly": "Only the latest {n} episodes are available right now.",
   "nothingToExport": "No RSS subscriptions to export yet",
   "errorOffline": "You seem to be offline. Try again later.",
   "errorNotFeed": "This link isn't a podcast feed",
