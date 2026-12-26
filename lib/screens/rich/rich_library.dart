@@ -127,13 +127,9 @@ void _chooseSort(BuildContext context, WidgetRef ref) {
   ]);
 }
 
-/// 未播单集：还没开始听的。
-List<Episode> _unplayed(List<Episode> all, String showId) =>
-    all.ofShow(showId).where((e) => e.listened == Duration.zero).toList();
-
 void _playAndOpen(BuildContext context, WidgetRef ref, Episode e) {
   ref.read(playerProvider.notifier).play(e);
-  context.push('/player');
+  openPlayer(context);
 }
 
 class _Subscriptions extends ConsumerWidget {
@@ -151,11 +147,15 @@ class _Subscriptions extends ConsumerWidget {
       ref.watch(librarySortProvider),
     );
     if (shows.isEmpty) return _Empty(title: s.emptyHomeTitle, body: s.emptyHomeBody, action: s.goDiscover);
-    final unplayed = {for (final show in shows) show.id: _unplayed(all, show.id)};
+    // 一遍分好组，不要每个节目都从头扫几千集。
+    final unplayed = {for (final show in shows) show.id: <Episode>[]};
+    for (final e in all) {
+      if (e.listened == Duration.zero) unplayed[e.showId]?.add(e);
+    }
     final total = unplayed.values.fold<int>(0, (n, l) => n + l.length);
     // 所有订阅节目的未播单集按发布时间排，最新的在前；示例单集没有日期，排在后面。
     final latest = ([for (final l in unplayed.values) ...l]
-          ..sort((a, b) => (b.published ?? DateTime(0)).compareTo(a.published ?? DateTime(0))))
+          ..sort((a, b) => (b.published ?? noDate).compareTo(a.published ?? noDate)))
         .take(3)
         .toList();
 
@@ -177,7 +177,8 @@ class _Subscriptions extends ConsumerWidget {
             crossAxisSpacing: 12,
             children: [
               for (final show in shows)
-                GestureDetector(
+                Clickable(
+                  hover: Hover.lift,
                   onTap: () => openShow(context, show.id),
                   child: Stack(
                     children: [
@@ -196,8 +197,8 @@ class _Subscriptions extends ConsumerWidget {
           Text(s.recentlyUpdated, style: context.text.titleMedium),
           const SizedBox(height: Space.xs),
           for (final e in latest)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            Clickable(
+              hover: Hover.row,
               onTap: () => openEpisode(context, e.id),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: Space.m),
@@ -275,7 +276,7 @@ class _Downloads extends ConsumerWidget {
         if (byId[r.meta.episodeId] case final e?) (e, r),
     ]..sort((a, b) {
         if (a.$2.done != b.$2.done) return a.$2.done ? 1 : -1;
-        return (b.$2.at ?? DateTime(0)).compareTo(a.$2.at ?? DateTime(0));
+        return (b.$2.at ?? noDate).compareTo(a.$2.at ?? noDate);
       });
     final used = records.values.where((r) => r.done).fold<int>(0, (n, r) => n + (r.bytes ?? 0));
     final doneCount = records.values.where((r) => r.done).length;
@@ -342,8 +343,8 @@ class _Downloads extends ConsumerWidget {
                   Cover(show: showById(e.showId), size: 52, radius: c.block ? 17 : 12),
                   const SizedBox(width: Space.m),
                   Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
+                    child: Clickable(
+                      hover: Hover.row,
                       onTap: () => openEpisode(context, e.id),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -438,8 +439,8 @@ class _History extends ConsumerWidget {
             child: Column(
               children: [
                 for (final e in played.where((x) => x.playedOn == day))
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
+                  Clickable(
+                    hover: Hover.row,
                     onTap: () => openEpisode(context, e.id),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: Space.m),
@@ -517,8 +518,8 @@ class _UpNext extends ConsumerWidget {
           Text(s.upNext, style: context.text.titleMedium),
           const SizedBox(height: Space.xs),
           for (final e in queue)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            Clickable(
+              hover: Hover.row,
               onTap: () => openEpisode(context, e.id),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: Space.m),

@@ -1,5 +1,8 @@
 import 'package:flutter/painting.dart';
 
+/// 没有日期的排在最后。写成常量是因为在 Windows 上每造一个本地时间要几十微秒，排序几千集时会卡住界面。
+final noDate = DateTime.utc(0);
+
 class Show {
   const Show({
     required this.id,
@@ -15,6 +18,8 @@ class Show {
     this.feedUrl,
     this.imageUrl,
     this.appleId,
+    this.siteUrl,
+    this.artChecked = false,
   });
 
   final String id;
@@ -41,10 +46,20 @@ class Show {
   /// Apple 播客的节目 id，用来快速取最近几集；不是从 Apple 目录来的为 null。
   final String? appleId;
 
-  /// 读完 RSS 后保留 Apple 目录里已知的信息：更小的封面、节目 id。为 null 的保持原样。
-  Show withApple({String? image, String? id}) => _copy(imageUrl: image ?? imageUrl, appleId: id ?? appleId);
+  /// 节目（或网站）的首页，没有像样的封面时从这里找图标。
+  final String? siteUrl;
 
-  Show _copy({required String? imageUrl, required String? appleId}) => Show(
+  /// 封面已经核对过：[imageUrl] 是够清楚的图；为 null 就是找不到，用占位封面。
+  final bool artChecked;
+
+  /// 读完 RSS 后保留 Apple 目录里已知的信息：更小的封面、节目 id。为 null 的保持原样。
+  Show withApple({String? image, String? id}) =>
+      _copy(imageUrl: image ?? imageUrl, appleId: id ?? appleId, artChecked: artChecked);
+
+  /// 核对过的封面。
+  Show withArtwork(String? url) => _copy(imageUrl: url, appleId: appleId, artChecked: true);
+
+  Show _copy({required String? imageUrl, required String? appleId, required bool artChecked}) => Show(
         id: id,
         title: title,
         author: author,
@@ -58,6 +73,8 @@ class Show {
         feedUrl: feedUrl,
         imageUrl: imageUrl,
         appleId: appleId,
+        siteUrl: siteUrl,
+        artChecked: artChecked,
       );
 
   /// 列表里的副标题：分类 · 更新频率，缺哪项省哪项。
@@ -77,6 +94,8 @@ class Show {
         'feedUrl': feedUrl,
         'imageUrl': imageUrl,
         'appleId': appleId,
+        if (siteUrl != null) 'siteUrl': siteUrl,
+        if (artChecked) 'artChecked': true,
       };
 
   factory Show.fromJson(Map<String, dynamic> j) => Show(
@@ -96,6 +115,8 @@ class Show {
         feedUrl: j['feedUrl'] as String?,
         imageUrl: j['imageUrl'] as String?,
         appleId: j['appleId'] as String?,
+        siteUrl: j['siteUrl'] as String?,
+        artChecked: j['artChecked'] as bool? ?? false,
       );
 }
 
@@ -245,7 +266,14 @@ class Episode {
 
 /// 一个订阅源：节目信息 + 单集（新的在前）+ 抓取时间。
 class Feed {
-  const Feed({required this.show, required this.episodes, required this.fetchedAt, this.partial = false});
+  const Feed({
+    required this.show,
+    required this.episodes,
+    required this.fetchedAt,
+    this.partial = false,
+    this.etag,
+    this.lastModified,
+  });
 
   final Show show;
   final List<Episode> episodes;
@@ -254,11 +282,27 @@ class Feed {
   /// 只有最近几集（来自 Apple 目录），完整的 RSS 还没读到。
   final bool partial;
 
+  /// 服务器给的版本标记：下次刷新带上，没变就不用重新下载。
+  final String? etag;
+  final String? lastModified;
+
+  /// 解析规则变了就加一。2：只收音频、视频，记下网站首页。
+  static const _version = 2;
+
+  Feed withShow(Show show) => Feed(
+      show: show, episodes: episodes, fetchedAt: fetchedAt, partial: partial, etag: etag, lastModified: lastModified);
+
+  Feed refreshedAt(DateTime time) =>
+      Feed(show: show, episodes: episodes, fetchedAt: time, partial: partial, etag: etag, lastModified: lastModified);
+
   Map<String, Object?> toJson() => {
+        'v': _version,
         'show': show.toJson(),
         'episodes': [for (final e in episodes) e.toJson()],
         'fetchedAt': fetchedAt.millisecondsSinceEpoch,
         if (partial) 'partial': true,
+        if (etag != null) 'etag': etag,
+        if (lastModified != null) 'lastModified': lastModified,
       };
 
   factory Feed.fromJson(Map<String, dynamic> j) => Feed(
@@ -266,5 +310,8 @@ class Feed {
         episodes: [for (final e in j['episodes'] as List) Episode.fromJson(e as Map<String, dynamic>)],
         fetchedAt: DateTime.fromMillisecondsSinceEpoch(j['fetchedAt'] as int),
         partial: j['partial'] as bool? ?? false,
+        // 旧版本存的内容不全，不带版本标记，下次刷新会完整重读一次。
+        etag: j['v'] == _version ? j['etag'] as String? : null,
+        lastModified: j['v'] == _version ? j['lastModified'] as String? : null,
       );
 }

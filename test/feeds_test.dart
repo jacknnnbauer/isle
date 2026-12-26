@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,7 @@ import 'package:podcast_app/data/sample_data.dart';
 import 'package:podcast_app/state/downloads.dart';
 import 'package:podcast_app/state/feeds.dart';
 import 'package:podcast_app/state/library.dart';
+import 'package:podcast_app/state/settings.dart';
 import 'package:podcast_app/state/storage.dart';
 
 String _rss(String title, {int episodes = 2}) => '''<?xml version="1.0" encoding="UTF-8"?>
@@ -30,6 +32,19 @@ ${[
             '<enclosure url="https://cdn.test/$title-$i.mp3" type="audio/mpeg"/></item>',
     ].join()}
 </channel></rss>''';
+
+/// 刚写完的文件可能还被系统（杀毒扫描）占着，删不掉就稍等再试。
+Future<void> _remove(Directory dir) async {
+  for (var i = 0;; i++) {
+    try {
+      await dir.delete(recursive: true);
+      return;
+    } on FileSystemException {
+      if (i == 20) rethrow;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }
+}
 
 void main() {
   late SharedPreferences prefs;
@@ -59,7 +74,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     dir = await Directory.systemTemp.createTemp('feeds_test');
-    addTearDown(() => dir.delete(recursive: true));
+    addTearDown(() => _remove(dir));
     server = {'https://a.test/rss': _rss('甲节目'), 'https://b.test/rss': _rss('乙节目', episodes: 3)};
   });
 
@@ -81,6 +96,38 @@ void main() {
     expect((await c.read(feedsProvider.notifier).fetch('https://b.test/rss')).imageUrl, apple);
     expect((await c.read(feedsProvider.notifier).fetch('https://b.test/rss')).imageUrl, apple);
     expect(c.read(feedsProvider)[id]!.show.imageUrl, apple);
+  });
+
+  test('中文界面订 2 个、英文界面再订 3 个：两种语言、重启后都是 5 个；缓存丢了刷新时按记录找回', () async {
+    final urls = [for (var i = 1; i <= 5; i++) 'https://lang.test/$i'];
+    for (final u in urls) {
+      server[u] = _rss('节目 $u');
+    }
+    Set<String> library(ProviderContainer c) {
+      final subs = c.read(subscriptionsProvider);
+      return {
+        for (final s in c.read(showsProvider))
+          if (s.feedUrl != null && subs.contains(s.id)) s.feedUrl!,
+      };
+    }
+
+    final c = launch();
+    final settings = c.read(settingsProvider.notifier);
+    for (final (i, u) in urls.indexed) {
+      settings.setLocale(Locale(i < 2 ? 'zh' : 'en'));
+      await c.read(feedsProvider.notifier).subscribe(u);
+    }
+    for (final lang in ['zh', 'en', 'zh']) {
+      settings.setLocale(Locale(lang));
+      expect(library(c), urls.toSet(), reason: lang);
+    }
+    expect(library(launch()), urls.toSet());
+
+    dir.listSync().whereType<File>().first.deleteSync();
+    final again = launch();
+    expect(library(again), hasLength(4));
+    await again.read(feedsProvider.notifier).refreshAll();
+    expect(library(again), urls.toSet());
   });
 
   test('订阅一个 RSS：节目、单集出现在列表里，中文不乱码', () async {
@@ -186,6 +233,26 @@ void main() {
         c.read(subscriptionsProvider), containsAll([showIdFor('https://a.test/rss'), showIdFor('https://b.test/rss')]));
   });
 
+  test('导入 30 个：列表只更新几次（每次都要重算几千集），全部订上，重启后还在', () async {
+    final c = launch();
+    final urls = [for (var i = 0; i < 30; i++) 'https://many.test/$i'];
+    for (final u in urls) {
+      server[u] = _rss('节目 $u');
+    }
+    var updates = 0;
+    c.listen(feedsProvider, (_, __) => updates++);
+    final r = await c
+        .read(feedsProvider.notifier)
+        .importOpml(buildOpml([for (final u in urls) (feedUrl: u, title: u)]), onProgress: (_, __) {});
+    expect((r.ok, r.failed), (30, 0));
+    expect(updates, lessThan(15));
+    expect(c.read(feedsProvider), hasLength(30));
+    final ids = urls.map(showIdFor);
+    expect(c.read(subscriptionsProvider), containsAll(ids));
+    expect(launch().read(subscriptionsProvider), containsAll(ids));
+    expect(c.read(subscriptionLogProvider), hasLength(30));
+  });
+
   test('导出 OPML：只含已订阅的 RSS 节目，示例节目不导出', () async {
     final c = launch();
     expect(c.read(feedsProvider.notifier).exportOpml(), isNull);
@@ -201,6 +268,76 @@ void main() {
     server['https://html.test/'] = '<html><body>不是 RSS</body></html>';
     expect(c.read(feedsProvider.notifier).subscribe('https://none.test/rss'), throwsA(isA<NetworkException>()));
     expect(c.read(feedsProvider.notifier).subscribe('https://html.test/'), throwsA(isA<FeedFormatException>()));
+  });
+
+  test('大的 RSS：下载到一半就先显示已收到的单集；没变时刷新不重新下载', () async {
+    const feed = 'https://big.test/rss';
+    final id = showIdFor(feed);
+    final notes = '简介' * 400;
+    final items = [
+      for (var i = 0; i < 400; i++)
+        '<item><title>第$i集</title><guid>g$i</guid><description>$notes</description>'
+            '<pubDate>${(DateTime.utc(2024, 9, 30).subtract(Duration(days: i)).day).toString().padLeft(2, '0')} '
+            '${const [
+          'Jan',
+          'Feb',
+          'Mar',
+          'Apr',
+          'May',
+          'Jun',
+          'Jul',
+          'Aug',
+          'Sep',
+          'Oct',
+          'Nov',
+          'Dec'
+        ][DateTime.utc(2024, 9, 30).subtract(Duration(days: i)).month - 1]} '
+            '${DateTime.utc(2024, 9, 30).subtract(Duration(days: i)).year} 08:00:00 GMT</pubDate>'
+            '<enclosure url="https://cdn.test/$i.mp3"/></item>',
+    ];
+    final bytes = utf8.encode('<rss><channel><title>大节目</title>${items.join()}</channel></rss>');
+    final gate = Completer<void>();
+    var full = 0, unchanged = 0;
+    final c = ProviderContainer(overrides: [
+      prefsProvider.overrideWithValue(prefs),
+      feedCacheProvider.overrideWithValue(FeedCache(dir)),
+      audioHandlerProvider.overrideWithValue(TestAudioHandler()),
+      remoteProvider.overrideWithValue(Remote(MockClient.streaming((req, _) async {
+        if (req.headers['If-None-Match'] == '"v1"') {
+          unchanged++;
+          return http.StreamedResponse(const Stream.empty(), 304);
+        }
+        full++;
+        return http.StreamedResponse(() async* {
+          yield bytes.sublist(0, 500 * 1024);
+          await gate.future;
+          yield bytes.sublist(500 * 1024);
+        }(), 200, headers: {'etag': '"v1"'});
+      }))),
+    ]);
+    addTearDown(c.dispose);
+    final notifier = c.read(feedsProvider.notifier);
+    final loading = Future.wait([notifier.fetch(feed), notifier.fetch(feed)]); // 同时要两次，只下载一次
+    for (var i = 0; i < 200 && !c.read(feedsProvider).containsKey(id); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    final early = c.read(feedsProvider)[id]!;
+    expect(early.partial, isTrue);
+    expect(early.episodes.length, inInclusiveRange(50, 399));
+    gate.complete();
+    await loading;
+    expect(full, 1);
+    final done = c.read(feedsProvider)[id]!;
+    expect(done.partial, isFalse);
+    expect(done.episodes, hasLength(400));
+    expect(done.episodes.take(early.episodes.length).map((e) => e.id), early.episodes.map((e) => e.id));
+
+    await notifier.fetch(feed);
+    expect((full, unchanged), (1, 1));
+    expect(c.read(feedsProvider)[id]!.episodes, hasLength(400));
+    expect(c.read(feedsProvider)[id]!.fetchedAt.isBefore(done.fetchedAt), isFalse);
+    // 版本标记跟着缓存存盘，重启后还能用。
+    expect(FeedCache(dir).loadAll()[id]!.etag, '"v1"');
   });
 
   /// Apple 目录的回答：每个 (guid, 音频地址, 标题) 一集，越靠前越新。

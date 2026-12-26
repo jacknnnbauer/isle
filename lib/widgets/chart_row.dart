@@ -8,6 +8,7 @@ import '../theme/block.dart';
 import '../theme/tokens.dart';
 import 'cover.dart';
 import 'feed_actions.dart';
+import 'common.dart';
 
 /// 榜单行：名次、封面、节目名与分类、订阅按钮。整行（含封面）点了进节目，订阅按钮单独响应。
 class ChartRow extends ConsumerStatefulWidget {
@@ -67,8 +68,8 @@ class _ChartRowState extends ConsumerState<ChartRow> {
               const SizedBox(width: 14),
             ],
             Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              child: Clickable(
+                hover: Hover.row,
                 onTap: () => openAnyShow(context, ref, show),
                 child: Row(
                   children: [
@@ -100,7 +101,7 @@ class _ChartRowState extends ConsumerState<ChartRow> {
               button: true,
               toggled: on,
               label: on ? s.subscribed : s.subscribe,
-              child: GestureDetector(
+              child: Clickable(
                 onTap: _busy ? null : _toggle,
                 child: AnimatedContainer(
                   duration: Motion.state,

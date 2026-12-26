@@ -100,7 +100,7 @@ class _RichShowPageState extends ConsumerState<RichShowPage> {
                                   ? null
                                   : () {
                                       ref.read(playerProvider.notifier).play(eps.first);
-                                      context.push('/player');
+                                      openPlayer(context);
                                     },
                             ),
                           ),
@@ -200,7 +200,7 @@ class _RichShowPageState extends ConsumerState<RichShowPage> {
                             for (final other in ref.watch(showsProvider).where((x) => x.id != show.id))
                               Padding(
                                 padding: const EdgeInsets.only(right: 14),
-                                child: GestureDetector(
+                                child: Clickable(
                                   onTap: () => openShow(context, other.id),
                                   child: SizedBox(
                                     width: 112,
@@ -283,8 +283,7 @@ class _SortButton extends StatelessWidget {
     final c = context.colors;
     return Semantics(
       button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: Clickable(
         onTap: () {
           HapticFeedback.selectionClick();
           onTap();

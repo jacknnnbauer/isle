@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/test_audio.dart';
 import 'package:podcast_app/app.dart';
 import 'package:podcast_app/audio/audio_handler.dart';
+import 'package:podcast_app/data/models.dart';
 import 'package:podcast_app/data/remote.dart';
 import 'package:podcast_app/data/rss.dart';
 import 'package:podcast_app/data/sample_data.dart';
@@ -42,7 +43,11 @@ class _GatedRemote extends Remote {
 
   @override
   Future<FetchedFeed> fetchFeed(String feedUrl,
-      {String? preferImage, String? appleId, Map<String, String> Function()? knownIds}) async {
+      {String? preferImage,
+      String? appleId,
+      Map<String, String> Function()? knownIds,
+      void Function(Feed early)? onEarly,
+      Feed? cached}) async {
     await gate();
     if (fail()) throw const NetworkException('HTTP 503');
     final feed = parseFeed(_rss, feedUrl: feedUrl);

@@ -6,6 +6,9 @@ import 'package:background_downloader/background_downloader.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../platform.dart';
+import 'redirects.dart';
+
 enum DlStatus { queued, running, done, failed, canceled }
 
 /// 下载任务的元数据：随任务一起交给下载器，App 被杀后恢复时用它重建记录。
@@ -70,6 +73,7 @@ class BackgroundDownloader implements Downloader {
   /// 存放单集的目录：App Support 下的 episodes（iOS 上不进 iCloud 备份）。
   final String _dir;
   final _updates = StreamController<DlUpdate>.broadcast();
+  final _resolving = <String>{};
   static const _subdir = 'episodes';
 
   static Future<BackgroundDownloader> create() async {
@@ -89,9 +93,16 @@ class BackgroundDownloader implements Downloader {
 
   @override
   Future<void> enqueue(String url, DlMeta meta, {required bool wifiOnly}) async {
+    var source = url;
+    if (isDesktop) {
+      // 电脑上的下载组件最多跟 5 次跳转，先替它走到底。手机用系统的下载，没有这个问题。
+      _resolving.add(meta.episodeId);
+      source = await resolveRedirects(url);
+      if (!_resolving.remove(meta.episodeId)) return; // 这期间取消了
+    }
     await FileDownloader().enqueue(DownloadTask(
       taskId: meta.episodeId,
-      url: url,
+      url: source,
       filename: meta.filename,
       directory: _subdir,
       baseDirectory: BaseDirectory.applicationSupport,
@@ -104,7 +115,10 @@ class BackgroundDownloader implements Downloader {
   }
 
   @override
-  Future<void> cancel(String episodeId) => FileDownloader().cancelTaskWithId(episodeId);
+  Future<void> cancel(String episodeId) async {
+    _resolving.remove(episodeId);
+    await FileDownloader().cancelTaskWithId(episodeId);
+  }
 
   @override
   Future<void> deleteFile(String filename) async {

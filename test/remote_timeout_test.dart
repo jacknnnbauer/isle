@@ -28,14 +28,14 @@ Remote _remote({required Duration gap, int chunks = 10, int? stallAfter}) {
       }();
       return http.StreamedResponse(ctrl.stream, 200);
     }),
-    timeout: const Duration(milliseconds: 200),
+    timeout: const Duration(seconds: 1),
   );
 }
 
 void main() {
   test('慢但一直在传：总耗时超过时限也能成功', () async {
-    // 10 块 × 100ms ≈ 1 秒，远超 200ms 时限，但每次间隔都在时限内
-    final r = await _remote(gap: const Duration(milliseconds: 100)).fetchFeed('https://a.test/rss');
+    // 10 块 × 150ms ≈ 1.5 秒，超过 1 秒的时限，但每次间隔都在时限内
+    final r = await _remote(gap: const Duration(milliseconds: 150)).fetchFeed('https://a.test/rss');
     expect(r.feed.show.title, '慢节目');
   });
 

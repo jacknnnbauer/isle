@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../widgets/motion.dart';
 import 'block.dart';
 import 'tokens.dart';
 
@@ -56,6 +57,7 @@ ThemeData buildTheme(Brightness brightness, {bool block = false}) {
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: CupertinoPageTransitionsBuilder(),
       TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.windows: DesktopPageTransitions(),
     }),
   );
 }

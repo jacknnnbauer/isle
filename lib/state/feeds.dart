@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/io_client.dart';
 
+import '../data/artwork.dart';
 import '../data/models.dart';
 import '../data/opml.dart';
 import '../data/remote.dart';
@@ -58,7 +59,11 @@ class FeedCache {
         feeds[feed.show.id] = feed;
       } on Object catch (e) {
         debugPrint('跳过损坏的订阅源缓存 ${f.path}：$e');
-        f.deleteSync();
+        try {
+          f.deleteSync();
+        } on FileSystemException {
+          // 正在写入，删不掉就留着，写完会是好的。
+        }
       }
     }
     return feeds;
@@ -86,6 +91,8 @@ class FeedCache {
     if (f.existsSync()) f.deleteSync();
   }
 }
+
+Future<String> _encodeInBackground(Feed feed) => Isolate.run(() => jsonEncode(feed.toJson()));
 
 Future<Map<String, Feed>> _readAllInBackground(String dirPath) =>
     Isolate.run(() => FeedCache._readAll(Directory(dirPath)));
@@ -116,6 +123,10 @@ class FeedsNotifier extends Notifier<Map<String, Feed>> {
       ref.read(feedCacheProvider).deleteSync(id);
     }
     registerRssShows(cached.values.map((f) => f.show));
+    ref.onDispose(() {
+      _disposed = true;
+      _flushTimer?.cancel();
+    });
     return cached;
   }
 
@@ -126,8 +137,98 @@ class FeedsNotifier extends Notifier<Map<String, Feed>> {
   }
 
   /// 抓取一个 RSS 并缓存（不自动订阅）。返回节目，供页面跳到详情。
+  /// 启动时的刷新和点开节目可能同时要同一个，只下载一次。
   Future<Show> fetch(String feedUrl) async {
+    final show = await _fetchOnce(feedUrl);
+    _flush();
+    return show;
+  }
+
+  Future<Show> _fetchOnce(String feedUrl) {
     final id = showIdFor(feedUrl);
+    return _fetching[id] ??= _fetch(id, feedUrl).whenComplete(() {
+      _fetching.remove(id); // 不能当返回值：它就是这个 Future，会变成自己等自己
+    });
+  }
+
+  final _fetching = <String, Future<Show>>{};
+
+  var _disposed = false;
+
+  /// 正在成批读取（导入、启动刷新）。每换一次 [state]，几千集都要重新合并、排序一遍，
+  /// 二三十个节目前后脚到就会一直卡，所以攒一小会儿一起放进去。
+  var _bulk = 0;
+  final _waiting = <String, Feed>{};
+  final _toSubscribe = <String>[];
+  Timer? _flushTimer;
+  static const _flushEvery = Duration(milliseconds: 400);
+
+  Feed? _of(String id) => _waiting[id] ?? state[id];
+
+  /// [later]：不急着显示，也攒着。
+  void _put(Feed feed, {bool later = false}) {
+    if (_disposed) return;
+    _waiting[feed.show.id] = feed;
+    if (_bulk == 0 && !later) return _flush();
+    _flushTimer ??= Timer(_flushEvery, _flush);
+  }
+
+  void _flush() {
+    _flushTimer?.cancel();
+    _flushTimer = null;
+    if (_disposed) return;
+    if (_waiting.isNotEmpty) {
+      state = {...state, ..._waiting};
+      _waiting.clear();
+    }
+    if (_toSubscribe.isNotEmpty) {
+      ref.read(subscriptionsProvider.notifier).addAll(_toSubscribe);
+      _toSubscribe.clear();
+    }
+  }
+
+  /// 逐个处理 [urls]，同时最多 [workers] 个；一个慢的不耽误后面的。返回失败的个数。
+  Future<int> _each(Iterable<String> urls, int workers, Future<void> Function(String url) run) async {
+    var failures = 0;
+    final pending = urls.iterator;
+    Future<void> worker() async {
+      while (pending.moveNext()) {
+        final url = pending.current;
+        try {
+          await run(url);
+        } on Object catch (e) {
+          debugPrint('读取失败 $url：$e');
+          failures++;
+        }
+      }
+    }
+
+    _bulk++;
+    try {
+      await Future.wait([for (var i = 0; i < workers; i++) worker()]);
+    } finally {
+      _bulk--;
+      _flush();
+    }
+    return failures;
+  }
+
+  /// 没有像样封面的订阅源，在后台找一张清楚的，找到就换上。
+  Future<void> _findArtwork(Feed feed) async {
+    final show = feed.show;
+    if (show.artChecked || show.appleId != null || isAppleArtwork(show.imageUrl)) return;
+    if (show.imageUrl == null && show.siteUrl == null) return;
+    final found = await ref.read(remoteProvider).findArtwork(show);
+    final now = _disposed ? null : _of(show.id);
+    if (found == null || now == null || now.show.artChecked) return;
+    final next = now.withShow(now.show.withArtwork(found.url));
+    _put(next, later: true);
+    await ref.read(feedCacheProvider).save(show.id, await _encodeInBackground(next));
+  }
+
+  Future<Show> _fetch(String id, String feedUrl) async {
+    final cached = _of(id);
+    final complete = cached != null && !cached.partial;
     try {
       final (:feed, :cacheJson) = await ref.read(remoteProvider).fetchFeed(
         feedUrl,
@@ -135,19 +236,46 @@ class FeedsNotifier extends Notifier<Map<String, Feed>> {
         appleId: knownAppleId(id),
         knownIds: () {
           _parsing.add(id);
-          return {
-            for (final e in state[id]?.episodes ?? const <Episode>[])
-              if (e.audioUrl case final url?) url: e.id,
-          };
+          return _knownIds(id);
         },
+        cached: complete ? cached : null,
+        // 几千集的节目：下载到一部分就先显示，不等整份下完、解析完。
+        onEarly: complete
+            ? null
+            : (early) {
+                if (_of(id)?.partial ?? true) _put(_withOlder(early));
+              },
       );
       // 先显示再写盘。
-      state = {...state, feed.show.id: feed};
-      await ref.read(feedCacheProvider).save(feed.show.id, cacheJson);
+      _put(feed);
+      unawaited(_findArtwork(feed).catchError((Object e) => debugPrint('找封面失败 ${feed.show.title}：$e')));
+      if (cacheJson != null) await ref.read(feedCacheProvider).save(feed.show.id, cacheJson);
       return feed.show;
     } finally {
       _parsing.remove(id);
     }
+  }
+
+  /// 已经显示的单集：音频地址 → id。
+  Map<String, String> _knownIds(String id) => {
+        for (final e in _of(id)?.episodes ?? const <Episode>[])
+          if (e.audioUrl case final url?) url: e.id,
+      };
+
+  /// 新拿到的最近一批，接上已经显示着的更早的单集，不因为这次取得少就变短；同一集沿用原来的 id。
+  Feed _withOlder(Feed feed) {
+    final id = feed.show.id;
+    final episodes = keepIds(feed.episodes, _knownIds(id));
+    final ids = {for (final e in episodes) e.id};
+    final older = [
+      for (final e in _of(id)?.episodes ?? const <Episode>[])
+        if (!ids.contains(e.id)) e,
+    ];
+    final all = [...episodes, ...older];
+    if (older.isNotEmpty) {
+      all.sort((a, b) => (b.published ?? noDate).compareTo(a.published ?? noDate));
+    }
+    return Feed(show: feed.show, episodes: all, fetchedAt: feed.fetchedAt, partial: true);
   }
 
   /// 完整 RSS 已经下载完、正在解析的节目：这时不再插入最近几集，免得 id 对不上。
@@ -182,8 +310,11 @@ class FeedsNotifier extends Notifier<Map<String, Feed>> {
   /// 先把这个节目最近的单集显示出来（预取过的直接用，没有就向 Apple 目录要）；已有完整列表时不动。
   /// 返回这个节目现在有没有单集可看。[limit] 不为空时不用预取的，重新取这么多集。
   Future<bool> showRecent(Show show, {int? limit}) async {
-    bool settled() => _parsing.contains(show.id) || !(state[show.id]?.partial ?? true);
-    if (settled()) return state.containsKey(show.id);
+    bool settled() => _parsing.contains(show.id) || !(_of(show.id)?.partial ?? true);
+    if (settled()) {
+      _flush();
+      return state.containsKey(show.id);
+    }
     var feed = limit == null ? _recent[show.id] : null;
     if (feed == null && show.appleId != null) {
       try {
@@ -194,19 +325,13 @@ class FeedsNotifier extends Notifier<Map<String, Feed>> {
         debugPrint('读取最近单集失败 ${show.title}：$e');
       }
     }
-    if (feed == null || settled()) return state.containsKey(show.id);
-    // 上次留下的更早的单集接在后面，不因为这次取得少就变短。
-    final ids = {for (final e in feed.episodes) e.id};
-    final older = [
-      for (final e in state[show.id]?.episodes ?? const <Episode>[])
-        if (!ids.contains(e.id)) e,
-    ];
-    if (older.isNotEmpty) {
-      final all = [...feed.episodes, ...older]
-        ..sort((a, b) => (b.published ?? DateTime(0)).compareTo(a.published ?? DateTime(0)));
-      feed = Feed(show: feed.show, episodes: all, fetchedAt: feed.fetchedAt, partial: true);
+    if (feed == null || settled()) {
+      _flush();
+      return state.containsKey(show.id);
     }
-    state = {...state, show.id: feed};
+    feed = _withOlder(feed);
+    _put(feed);
+    _flush();
     // 也存盘：完整的 RSS 一直读不到时，订阅了的节目重启后还在。
     unawaited(ref
         .read(feedCacheProvider)
@@ -230,32 +355,23 @@ class FeedsNotifier extends Notifier<Map<String, Feed>> {
     final urls = [
       for (final f in state.values)
         if (subs.contains(f.show.id) && f.show.feedUrl != null) f.show.feedUrl!,
+      // 订阅了但本机缓存没了（文件损坏被清掉）：按订阅记录里的地址重新取，节目不会从资料库里消失。
+      for (final r in ref.read(subscriptionLogProvider).values)
+        if (r.on && subs.contains(r.showId) && !state.containsKey(r.showId)) r.feedUrl,
     ];
     // 之前只有最近几集的节目，补齐后多出来的是旧单集，不算新出现。
     final partial = {
       for (final f in state.values)
-        if (f.partial) f.show.id
+        if (f.partial) f.show.id,
+      for (final id in subs)
+        if (!state.containsKey(id)) id,
     };
     final before = {
       for (final f in state.values)
         for (final e in f.episodes) e.id
     };
     // 同时最多 4 个：订阅多时一起下载会占满网络，这时点开节目就更慢。
-    var failures = 0;
-    final pending = urls.iterator;
-    Future<void> worker() async {
-      while (pending.moveNext()) {
-        final u = pending.current;
-        try {
-          await fetch(u);
-        } on Object catch (e) {
-          debugPrint('刷新失败 $u：$e');
-          failures++;
-        }
-      }
-    }
-
-    await Future.wait([for (var i = 0; i < 4; i++) worker()]);
+    final failures = await _each(urls, 4, _fetchOnce);
     // 这次刷新新出现的单集（只看已订阅的节目）交给自动下载。
     final fresh = [
       for (final f in state.values)
@@ -267,27 +383,19 @@ class FeedsNotifier extends Notifier<Map<String, Feed>> {
     return failures;
   }
 
-  /// 导入 OPML：逐个抓取并订阅。onProgress(已完成, 总数)。返回 (成功, 失败)。
+  /// 导入 OPML：抓取并订阅，读到几个就先显示几个。onProgress(已完成, 总数)。返回 (成功, 失败)。
   Future<({int ok, int failed})> importOpml(String xml, {void Function(int done, int total)? onProgress}) async {
-    final entries = parseOpml(xml);
-    var ok = 0, failed = 0;
-    // 并发 4 个，既不太慢也不至于把对方服务器打爆。
-    for (var i = 0; i < entries.length; i += 4) {
-      final batch = entries.skip(i).take(4);
-      final results = await Future.wait(batch.map((e) async {
-        try {
-          await subscribe(e.feedUrl);
-          return true;
-        } on Object catch (err) {
-          debugPrint('导入失败 ${e.feedUrl}：$err');
-          return false;
-        }
-      }));
-      ok += results.where((r) => r).length;
-      failed += results.where((r) => !r).length;
-      onProgress?.call(ok + failed, entries.length);
-    }
-    return (ok: ok, failed: failed);
+    final urls = [for (final e in parseOpml(xml)) e.feedUrl];
+    var done = 0;
+    onProgress?.call(0, urls.length);
+    final failed = await _each(urls, 6, (url) async {
+      try {
+        _toSubscribe.add((await _fetchOnce(url)).id);
+      } finally {
+        onProgress?.call(++done, urls.length);
+      }
+    });
+    return (ok: urls.length - failed, failed: failed);
   }
 
   /// 导出已订阅的 RSS 节目为 OPML；没有可导出的返回 null（示例节目没有 RSS 地址）。
@@ -319,6 +427,7 @@ const _prefetchEpisodes = 6;
 /// 没预取到、点开时现取的集数；完整 RSS 读不到时改取的集数（Apple 目录最多给 200）。
 const _recentEpisodes = 20;
 const _fallbackEpisodes = 200;
+const _fallbackAfter = Duration(milliseconds: 400);
 
 /// [recentOnly]：完整的 RSS 读不到，只有 Apple 目录给的最近一批。
 enum FeedLoad { loading, failed, recentOnly }
@@ -337,7 +446,15 @@ class FeedLoadNotifier extends Notifier<Map<String, FeedLoad>> {
     final feeds = ref.read(feedsProvider.notifier);
     final show = showById(id);
     // 完整的 RSS 和最近几集同时要，谁先到先显示谁。
-    if (show.id == id) unawaited(feeds.showRecent(show));
+    final known = show.id == id;
+    if (known) unawaited(feeds.showRecent(show));
+    // RSS 稍慢就同时向 Apple 目录要最近 200 集：有的服务器要等几秒才拒绝，那时列表已经在了。
+    Future<bool>? more;
+    final timer = Timer(_fallbackAfter, () {
+      if (known && (ref.read(feedsProvider)[id]?.partial ?? true)) {
+        more = feeds.showRecent(show, limit: _fallbackEpisodes);
+      }
+    });
     try {
       await feeds.fetch(feedUrl);
       state = {...state}..remove(id);
@@ -345,9 +462,12 @@ class FeedLoadNotifier extends Notifier<Map<String, FeedLoad>> {
       debugPrint('读取失败 $feedUrl：$e');
       // 有的节目服务器只放行部分网络（如 feed.xyzfm.space）：退而求其次，用 Apple 目录里的最近 200 集。
       final cached = ref.read(feedsProvider)[id];
+      timer.cancel();
       final fallback =
-          show.id == id && (cached?.partial ?? true) && await feeds.showRecent(show, limit: _fallbackEpisodes);
+          known && (cached?.partial ?? true) && await (more ?? feeds.showRecent(show, limit: _fallbackEpisodes));
       state = {...state, id: fallback ? FeedLoad.recentOnly : FeedLoad.failed};
+    } finally {
+      timer.cancel();
     }
   }
 }

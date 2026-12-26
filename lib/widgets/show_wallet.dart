@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../data/models.dart';
+import '../platform.dart';
 import '../state/library.dart';
 import '../state/player.dart';
 import '../state/settings.dart';
@@ -40,6 +40,7 @@ class _ShowWalletState extends ConsumerState<ShowWallet> {
   @override
   Widget build(BuildContext context) {
     final shows = widget.shows;
+    if (isDesktop) return _grid(shows);
     final open = shows.indexWhere((s) => s.id == _open);
     double top(int i) => i * _peek + (open >= 0 && i > open ? _height - _peek + 6 : 0);
     return AnimatedContainer(
@@ -66,18 +67,77 @@ class _ShowWalletState extends ConsumerState<ShowWallet> {
     );
   }
 
+  /// 有单集的节目。
+  late Set<String> _withAudio = {for (final e in widget.episodes) e.showId};
+
+  @override
+  void didUpdateWidget(ShowWallet old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.episodes, widget.episodes)) _withAudio = {for (final e in widget.episodes) e.showId};
+  }
+
+  /// 只有文章的订阅源没有单集，不能写成「已听完」。
+  String _status(S s, Show show, int count) => count > 0
+      ? s.unplayed(count)
+      : _withAudio.contains(show.id)
+          ? s.allListened
+          : s.noAudio;
+
+  /// 电脑版一眼看全：每档一个色块，大封面在上，名字在下。
+  Widget _grid(List<Show> shows) {
+    final s = ref.watch(stringsProvider);
+    return GridView.builder(
+      shrinkWrap: true,
+      padding: EdgeInsets.zero,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 210,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 0.76,
+      ),
+      itemCount: shows.length,
+      itemBuilder: (context, i) {
+        final show = shows[i];
+        final tone = toneOf(ref, show);
+        final count = widget.unplayed[show.id] ?? 0;
+        return Semantics(
+          button: true,
+          child: Clickable(
+            onTap: () => openShow(context, show.id),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: tone.of(context), borderRadius: BorderRadius.circular(Radii.dock)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LayoutBuilder(builder: (_, box) => Cover(show: show, size: box.maxWidth, radius: Radii.dock - 12)),
+                  const Spacer(),
+                  Text(show.title,
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: blockText(17, color: tone.on, height: 1.2)),
+                  Text(_status(s, show, count),
+                      maxLines: 1,
+                      style: context.text.bodySmall?.copyWith(color: tone.onSoft, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _card(Show show, {required bool shown}) {
     final s = ref.watch(stringsProvider);
     final c = context.colors;
     final tone = toneOf(ref, show);
     final count = widget.unplayed[show.id] ?? 0;
     final latest = widget.episodes.ofShow(show.id).firstOrNull;
-    final status = latest == null ? '' : (count > 0 ? s.unplayed(count) : s.allListened);
+    final status = _status(s, show, count);
     return Semantics(
       button: true,
       expanded: shown,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: Clickable(
         onTap: () {
           if (shown) return openShow(context, show.id);
           HapticFeedback.selectionClick();
@@ -136,7 +196,7 @@ class _ShowWalletState extends ConsumerState<ShowWallet> {
                             iconColor: tone.onButton,
                             onTap: () {
                               ref.read(playerProvider.notifier).play(latest);
-                              context.push('/player');
+                              openPlayer(context);
                             },
                           ),
                         ),

@@ -6,6 +6,8 @@ import '../download/downloader.dart';
 import '../state/downloads.dart';
 import '../state/settings.dart';
 import '../theme/tokens.dart';
+import 'common.dart';
+import 'desktop_popup.dart';
 
 /// 单集的下载按钮（44×44）：未下载 → 下载；下载中 → 进度圈，点了取消；已下载 → 点了确认删除；失败 → 点了重试。
 class DownloadButton extends ConsumerWidget {
@@ -55,8 +57,7 @@ class DownloadButton extends ConsumerWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: Clickable(
         onTap: onTap,
         child: SizedBox(width: Space.minTap, height: Space.minTap, child: Center(child: icon)),
       ),
@@ -95,7 +96,7 @@ Future<void> confirmDeleteDownload(BuildContext context, WidgetRef ref, Episode 
   final s = ref.read(stringsProvider);
   final c = context.colors;
   final ok = await showDialog<bool>(
-    context: context,
+    context: popupContext(context),
     builder: (ctx) => AlertDialog(
       backgroundColor: c.surface,
       title: Text(s.deleteDownloadTitle, style: ctx.text.titleMedium),

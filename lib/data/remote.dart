@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
 import 'models.dart';
 import 'rss.dart';
+import 'site_icon.dart';
 
 /// 网络请求失败（断网、超时、HTTP 错误）。
 class NetworkException implements Exception {
@@ -111,15 +113,45 @@ class Remote implements PodcastSearch, PodcastCatalog {
   final Duration _timeout;
   static const _headers = {'User-Agent': 'Isle/0.4 (+https://github.com/jacknnnbauer/isle)'};
 
+  /// 有的 RSS 套着好几层统计地址，默认只跟 5 次跳转不够。
+  static http.Request _request(Uri uri) => http.Request('GET', uri)
+    ..maxRedirects = 20
+    ..headers.addAll(_headers);
+
   /// 抓取并解析一个 RSS，同时生成缓存用的 JSON。
   /// 大的 RSS 有好几 MB：解码、解析、编码都放在同一个后台 isolate 里，主线程只收结果。
   /// [preferImage]：已知的 Apple 封面（几十 KB），有的话代替 RSS 里常有几百 KB 的原图。
   /// [appleId]：已知的 Apple 节目 id，记在节目上。
   /// [knownIds] 在下载完、解析前才取：下载期间可能已经先显示了最近几集。
-  Future<FetchedFeed> fetchFeed(String feedUrl,
-      {String? preferImage, String? appleId, Map<String, String> Function()? knownIds}) async {
-    final bytes = await _getBytes(Uri.parse(feedUrl.trim()));
-    return _parseInBackground(bytes, feedUrl.trim(), preferImage, appleId, knownIds?.call() ?? const {});
+  /// [onEarly]：大的 RSS 下载到 [_earlyBytes] 时，先把已经收到的单集解析出来交给它，不等整份下完。
+  /// [cached]：上次的完整结果；服务器说没变时直接返回它，[FetchedFeed.cacheJson] 为 null。
+  Future<FetchedFeed> fetchFeed(
+    String feedUrl, {
+    String? preferImage,
+    String? appleId,
+    Map<String, String> Function()? knownIds,
+    void Function(Feed early)? onEarly,
+    Feed? cached,
+  }) async {
+    final art = cached != null && cached.show.artChecked ? (url: cached.show.imageUrl) : null;
+    final url = feedUrl.trim();
+    var finished = false;
+    final (:bytes, :headers) = await _get(
+      Uri.parse(url),
+      headers: {
+        if (cached?.etag case final tag?) 'If-None-Match': tag,
+        if (cached?.lastModified case final date?) 'If-Modified-Since': date,
+      },
+      onHead: onEarly == null
+          ? null
+          : (head) => unawaited(_parseHeadInBackground(head, url, preferImage, appleId, knownIds?.call() ?? const {})
+              .then((feed) => feed == null || finished ? null : onEarly(feed), onError: (_) {})),
+    );
+    if (bytes == null) return (feed: cached!.refreshedAt(DateTime.now()), cacheJson: null);
+    final result = await _parseInBackground(
+        bytes, url, preferImage, appleId, knownIds?.call() ?? const {}, art, headers['etag'], headers['last-modified']);
+    finished = true;
+    return result;
   }
 
   /// 从 Apple 目录取一批节目各自最近的 [limit] 集（一次请求，每个节目几 KB），按节目 id 返回。
@@ -137,6 +169,68 @@ class Remote implements PodcastSearch, PodcastCatalog {
       'country': english ? 'US' : 'CN',
     });
     return _parseRecentInBackground(await _getBytes(uri), byApple);
+  }
+
+  /// 给不是从 Apple 目录来的订阅源核对封面：自己的图够清楚就用它，否则去它的网站找高清图标。
+  /// 都没有时 url 为 null（显示占位封面）。网站没连上时返回 null，下次再找。
+  Future<({String? url})?> findArtwork(Show show) async {
+    final own = show.imageUrl;
+    final ownSize = own == null ? null : await _measure(Uri.tryParse(own));
+    if (isGoodCover(ownSize)) return (url: own);
+    final site = Uri.tryParse(show.siteUrl ?? '');
+    final icon = site == null || !site.isScheme('http') && !site.isScheme('https') || site.host.isEmpty
+        ? (url: null)
+        : await (_sites[site.host] ??= _siteIcon(Uri(scheme: 'https', host: site.host, path: '/')));
+    if (icon?.url != null) return icon;
+    if (isUsableIcon(ownSize)) return (url: own);
+    if (icon == null) _sites.remove(site!.host);
+    return icon;
+  }
+
+  /// 同一个网站的几个栏目只找一次。
+  final _sites = <String, Future<({String? url})?>>{};
+
+  static const _artTimeout = Duration(seconds: 12);
+
+  Future<({String? url})?> _siteIcon(Uri home) async {
+    var reached = false;
+    var html = '';
+    var page = home;
+    try {
+      final res = await _client.send(_request(home)).timeout(_artTimeout);
+      reached = true;
+      if (res case http.BaseResponseWithUrl(:final url)) page = url;
+      html = utf8.decode(await _head(res, 384 * 1024), allowMalformed: true);
+    } on Exception {
+      // 首页打不开或不让程序读，图标的固定地址还可以试。
+    }
+    // 只量最可能的几张，大的在前，先够用的先用。
+    for (final icon in siteIcons(html, page).take(4)) {
+      final size = await _measure(icon);
+      if (isUsableIcon(size)) return (url: '$icon');
+    }
+    return reached ? (url: null) : null;
+  }
+
+  /// 图片的真实宽高；读不到或不是图片为 null。
+  Future<(int, int)?> _measure(Uri? uri) async {
+    if (uri == null) return null;
+    try {
+      final res = await _client.send(_request(uri)).timeout(_artTimeout);
+      return res.statusCode == 200 ? imageSize(await _head(res, 64 * 1024)) : (await _head(res, 0), null).$2;
+    } on Exception {
+      return null;
+    }
+  }
+
+  /// 只读开头 [max] 字节就断开，不把整张图、整个网页下完。
+  Future<Uint8List> _head(http.StreamedResponse res, int max) async {
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in res.stream.timeout(_artTimeout)) {
+      bytes.add(chunk);
+      if (bytes.length >= max) break;
+    }
+    return bytes.takeBytes();
   }
 
   @override
@@ -210,14 +304,38 @@ class Remote implements PodcastSearch, PodcastCatalog {
 
   /// 两段超时：等响应头最多 [_timeout]；下载正文时只要还在收数据就继续，
   /// 连续 [_timeout] 没有新数据才算超时。几 MB 的 RSS 在慢网络上要下好一会儿，不能卡总时长。
-  Future<List<int>> _getBytes(Uri uri) async {
+  Future<List<int>> _getBytes(Uri uri) async => (await _get(uri)).bytes!;
+
+  /// 解压后收到这么多就先解析一次：通常已经有几十上百集。
+  static const _earlyBytes = 384 * 1024;
+
+  /// [headers] 里带了版本标记、服务器回答没变（304）时 bytes 为 null。
+  Future<({List<int>? bytes, Map<String, String> headers})> _get(
+    Uri uri, {
+    Map<String, String> headers = const {},
+    void Function(Uint8List head)? onHead,
+  }) async {
     try {
-      final res = await _client.send(http.Request('GET', uri)..headers.addAll(_headers)).timeout(_timeout);
+      final request = _request(uri)..headers.addAll(headers);
+      final res = await _client.send(request).timeout(_timeout);
+      if (res.statusCode == 304 && headers.isNotEmpty) {
+        await res.stream.drain<void>();
+        return (bytes: null, headers: res.headers);
+      }
       if (res.statusCode != 200) {
         await res.stream.drain<void>();
         throw NetworkException('HTTP ${res.statusCode}');
       }
-      return await http.ByteStream(res.stream.timeout(_timeout)).toBytes();
+      final all = BytesBuilder(copy: false);
+      var early = onHead;
+      await for (final chunk in res.stream.timeout(_timeout)) {
+        all.add(chunk);
+        if (early != null && all.length >= _earlyBytes) {
+          early(all.toBytes());
+          early = null;
+        }
+      }
+      return (bytes: all.takeBytes(), headers: res.headers);
     } on TimeoutException {
       throw const NetworkException('请求超时');
     } on NetworkException {
@@ -229,24 +347,41 @@ class Remote implements PodcastSearch, PodcastCatalog {
 }
 
 /// 抓取结果：解析好的订阅源 + 写缓存用的 JSON（在后台已经编码好）。
-typedef FetchedFeed = ({Feed feed, String cacheJson});
+/// 服务器说没有变化时 cacheJson 为 null，不用再写盘。
+typedef FetchedFeed = ({Feed feed, String? cacheJson});
 
 /// 顶层函数：闭包只捕获参数，不会把 Remote（含 http.Client）带进 isolate。
-Future<FetchedFeed> _parseInBackground(
-        List<int> bytes, String feedUrl, String? preferImage, String? appleId, Map<String, String> knownIds) =>
-    Isolate.run(() => _parse(bytes, feedUrl, preferImage, appleId, knownIds));
+Future<FetchedFeed> _parseInBackground(List<int> bytes, String feedUrl, String? preferImage, String? appleId,
+        Map<String, String> knownIds, ({String? url})? art, String? etag, String? lastModified) =>
+    Isolate.run(() => _parse(bytes, feedUrl, preferImage, appleId, knownIds, art, etag, lastModified));
+
+Future<Feed?> _parseHeadInBackground(
+        Uint8List bytes, String feedUrl, String? preferImage, String? appleId, Map<String, String> knownIds) =>
+    Isolate.run(() {
+      final feed = parseFeedHead(utf8.decode(bytes, allowMalformed: true), feedUrl: feedUrl, knownIds: knownIds);
+      return feed == null
+          ? null
+          : Feed(
+              show: feed.show.withApple(image: preferImage, id: appleId),
+              episodes: feed.episodes,
+              fetchedAt: feed.fetchedAt,
+              partial: true);
+    });
 
 Future<Map<String, Feed>> _parseRecentInBackground(List<int> bytes, Map<String, Show> byApple) =>
     Isolate.run(() => parseRecentEpisodes(utf8.decode(bytes, allowMalformed: true), byApple));
 
-FetchedFeed _parse(
-    List<int> bytes, String feedUrl, String? preferImage, String? appleId, Map<String, String> knownIds) {
+FetchedFeed _parse(List<int> bytes, String feedUrl, String? preferImage, String? appleId, Map<String, String> knownIds,
+    ({String? url})? art, String? etag, String? lastModified) {
   // 很多 RSS 不在响应头里写 charset，http 包会按 latin1 解码导致中文乱码，所以统一按 UTF-8 解。
   final parsed = parseFeed(utf8.decode(bytes, allowMalformed: true), feedUrl: feedUrl, knownIds: knownIds);
+  final show = art == null ? parsed.show : parsed.show.withArtwork(art.url);
   final feed = Feed(
-    show: parsed.show.withApple(image: preferImage, id: appleId),
+    show: show.withApple(image: preferImage, id: appleId),
     episodes: parsed.episodes,
     fetchedAt: parsed.fetchedAt,
+    etag: etag,
+    lastModified: lastModified,
   );
   return (feed: feed, cacheJson: jsonEncode(feed.toJson()));
 }
@@ -296,8 +431,7 @@ Map<String, Feed> parseRecentEpisodes(String json, Map<String, Show> byApple, {D
       if (episodes[show.id] case final list?)
         show.id: Feed(
           show: show,
-          episodes: list.values.toList()
-            ..sort((a, b) => (b.published ?? DateTime(0)).compareTo(a.published ?? DateTime(0))),
+          episodes: list.values.toList()..sort((a, b) => (b.published ?? noDate).compareTo(a.published ?? noDate)),
           fetchedAt: now ?? DateTime.now(),
           partial: true,
         ),

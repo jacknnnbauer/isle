@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/models.dart';
 import '../../data/sample_data.dart';
+import '../../platform.dart';
 import '../../state/feeds.dart';
 import '../../state/library.dart';
 import '../../state/player.dart';
@@ -66,11 +67,16 @@ class _BlockShowPageState extends ConsumerState<BlockShowPage> {
     if (_oldestFirst) listed = listed.reversed.toList();
     final count = show.episodeCount > 0 ? s.episodeCount(show.episodeCount) : '';
 
+    final title = Text(show.title,
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+        style: blockText(heroTitleSize(show.title), color: tone.on, height: 1.12));
+
     return BlockHeroPage(
       tone: tone,
       decoration: Positioned(
         right: -44,
-        top: MediaQuery.paddingOf(context).top + 30,
+        top: (isDesktop ? 0 : MediaQuery.paddingOf(context).top) + 30,
         child: Flower(size: 206, petals: 6, depth: 0.1, color: tone.partner.of(context)),
       ),
       actions: (color, background) => [
@@ -108,18 +114,29 @@ class _BlockShowPageState extends ConsumerState<BlockShowPage> {
       hero: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 22, top: 4),
-              child: Transform.rotate(angle: 0.09, child: Cover(show: show, size: 128, radius: 38)),
+          // 宽窗口里封面和标题并排，省下一截高度。
+          if (isWide(context))
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: title),
+                Padding(
+                  padding: const EdgeInsets.only(left: 20, right: 22),
+                  child: Transform.rotate(angle: 0.09, child: Cover(show: show, size: 150, radius: 44)),
+                ),
+              ],
+            )
+          else ...[
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 22, top: 4),
+                child: Transform.rotate(angle: 0.09, child: Cover(show: show, size: 128, radius: 38)),
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(show.title,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: blockText(heroTitleSize(show.title), color: tone.on, height: 1.12)),
+            const SizedBox(height: 12),
+            title,
+          ],
           const SizedBox(height: 8),
           Text([show.author, show.meta, count].where((x) => x.isNotEmpty).join(' · '),
               maxLines: 2,
@@ -139,7 +156,7 @@ class _BlockShowPageState extends ConsumerState<BlockShowPage> {
                       ? null
                       : () {
                           ref.read(playerProvider.notifier).play(eps.first);
-                          context.push('/player');
+                          openPlayer(context);
                         },
                 ),
               ),
@@ -235,8 +252,7 @@ class _UnplayedToggle extends StatelessWidget {
     return Semantics(
       button: true,
       toggled: value,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: Clickable(
         onTap: withTick(onTap),
         child: SizedBox(
           height: Space.minTap,
@@ -272,8 +288,7 @@ class _SortToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: Clickable(
         onTap: withTick(onTap),
         child: SizedBox(
           height: Space.minTap,
@@ -318,13 +333,14 @@ class BlockEpisodeRow extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            child: Clickable(
+              hover: Hover.row,
               onTap: () => openEpisode(context, e.id),
               onLongPress: () {
                 HapticFeedback.mediumImpact();
                 more();
               },
+              onSecondaryTap: more,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 child: Row(
@@ -386,7 +402,7 @@ class BlockEpisodeRow extends ConsumerWidget {
             onTap: () {
               if (playing) return ref.read(playerProvider.notifier).toggle();
               ref.read(playerProvider.notifier).play(e);
-              context.push('/player');
+              openPlayer(context);
             },
           ),
         ],

@@ -12,6 +12,7 @@ import '../widgets/cover.dart';
 import '../widgets/download_button.dart';
 import '../widgets/item_actions.dart';
 import '../widgets/scroll_hide_dock.dart';
+import '../widgets/show_notes.dart';
 
 /// 单集详情：封面、节目名（可点进节目）、标题、日期与时长、播放 / 下载 / 待播 / 更多，以及完整简介。
 /// 两种界面模式共用，简洁模式只换底色、去掉阴影。
@@ -77,8 +78,7 @@ class EpisodePage extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
+                  Clickable(
                     onTap: () => openShow(context, show.id),
                     child: Row(
                       children: [
@@ -159,13 +159,7 @@ class EpisodePage extends ConsumerWidget {
                   const SizedBox(height: Space.section),
                   Text(s.showNotes, style: context.text.titleSmall),
                   const SizedBox(height: Space.s),
-                  SelectableText(
-                    e.summary.isEmpty ? s.noShowNotes : e.summary,
-                    style: context.text.bodyMedium?.copyWith(
-                      color: e.summary.isEmpty ? c.textTertiary : c.textSecondary,
-                      height: 1.6,
-                    ),
-                  ),
+                  ShowNotes(episode: e, active: c.accentTint, onActive: c.accentText),
                 ],
               ),
             ),

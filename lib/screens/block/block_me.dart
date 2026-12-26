@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../platform.dart';
 import '../../state/settings.dart';
 import '../../sync/sync_service.dart';
 import '../../theme/block.dart';
@@ -69,6 +70,13 @@ class BlockMePage extends ConsumerWidget {
               ],
             ),
           ),
+          if (isDesktop)
+            _Choice(
+              label: s.desktopLayout,
+              options: [s.layoutColumns, s.layoutTopBar, s.layoutBoard],
+              index: st.desktopLayout.index,
+              onChanged: (i) => ctrl.setDesktopLayout(DesktopLayout.values[i]),
+            ),
           _Choice(
             label: s.lookStyle,
             options: [s.lookBlock, s.lookClassic],
@@ -164,8 +172,7 @@ class _Profile extends ConsumerWidget {
     final initial = account == null ? null : Avatar.initialOf(account.label);
     return Semantics(
       button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: Clickable(
         onTap: () => onAccountTap(context, ref),
         child: Container(
           padding: const EdgeInsets.all(16),
@@ -207,7 +214,7 @@ class _Profile extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     // 同步失败时点副标题重试。
-                    GestureDetector(
+                    Clickable(
                       onTap: failed ? () => ref.read(syncProvider.notifier).syncNow() : null,
                       child: Text(isPro ? s.proUntil : syncStatusText(s, sync),
                           style: context.text.bodySmall?.copyWith(
@@ -222,7 +229,7 @@ class _Profile extends ConsumerWidget {
               const SizedBox(width: 10),
               Semantics(
                 button: true,
-                child: GestureDetector(
+                child: Clickable(
                   onTap: () => account == null ? showSignInSheet(context, ref) : signOut(context, ref),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: Space.minTap),
@@ -267,7 +274,7 @@ class _ModeBlock extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: GestureDetector(
+      child: Clickable(
         onTap: withTick(onTap),
         child: Container(
           padding: const EdgeInsets.all(16),
@@ -356,8 +363,7 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tap = onTap;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return Clickable(
       // 带数值的行点了直接切换：轻震 + 数值跳动。
       onTap: value != null && tap != null ? withTick(tap) : tap,
       child: ConstrainedBox(

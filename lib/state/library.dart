@@ -24,13 +24,27 @@ class SubscriptionsNotifier extends Notifier<Set<String>> {
   void toggle(String id) {
     final on = !state.contains(id);
     _set(id, on);
+    _record([id], on);
+  }
+
+  /// 一次订阅好几个（导入时），已订阅的跳过；只存一次盘。
+  void addAll(Iterable<String> ids) {
+    final added = ids.where((id) => !state.contains(id)).toList();
+    if (added.isEmpty) return;
+    state = {...state, ...added};
+    ref.read(prefsProvider).setStringList(StoreKeys.subscriptions, state.toList());
+    _record(added, true);
+  }
+
+  void _record(Iterable<String> ids, bool on) {
     // RSS 节目记一笔变更（含取消），供登录后同步；示例节目没有 RSS 地址，不参与同步。
-    final show = showById(id);
-    if (show.id == id && show.feedUrl != null) {
-      ref.read(subscriptionLogProvider.notifier).record(
-            SubRecord(showId: id, feedUrl: show.feedUrl!, title: show.title, on: on, at: DateTime.now()),
-          );
-    }
+    final now = DateTime.now();
+    final records = [
+      for (final id in ids)
+        if (showById(id) case final show when show.id == id && show.feedUrl != null)
+          SubRecord(showId: id, feedUrl: show.feedUrl!, title: show.title, on: on, at: now),
+    ];
+    if (records.isNotEmpty) ref.read(subscriptionLogProvider.notifier).merge(records);
   }
 
   /// 同步下来的变更：只改本地状态，不再记变更（否则会被当成本机的新改动推回去）。
@@ -61,8 +75,6 @@ class SubscriptionLogNotifier extends Notifier<Map<String, SubRecord>> {
       return const {};
     }
   }
-
-  void record(SubRecord r) => merge([r]);
 
   void merge(Iterable<SubRecord> records) {
     state = {...state, for (final r in records) r.showId: r};
@@ -155,7 +167,7 @@ final episodesProvider = Provider<List<Episode>>((ref) {
           // 3 天内发布、还没听过的标「新」。
           isNew: e.published != null && now.difference(e.published!).inDays < 3 && !progress.containsKey(e.id),
         ),
-  ]..sort((a, b) => (b.published ?? DateTime(0)).compareTo(a.published ?? DateTime(0)));
+  ]..sort((a, b) => (b.published ?? noDate).compareTo(a.published ?? noDate));
   return [
     for (final e in [...rss, if (ref.watch(showSamplesProvider)) ...sampleEpisodes].map(withDownload))
       if (progress[e.id] case final r?)
@@ -264,12 +276,12 @@ List<Show> sortShows(List<Show> shows, List<Episode> episodes, LibrarySort sort)
   final latest = <String, DateTime>{};
   final unplayed = <String, int>{};
   for (final e in episodes) {
-    if (e.published case final d? when d.isAfter(latest[e.showId] ?? DateTime(0))) latest[e.showId] = d;
+    if (e.published case final d? when d.isAfter(latest[e.showId] ?? noDate)) latest[e.showId] = d;
     if (e.listened == Duration.zero) unplayed[e.showId] = (unplayed[e.showId] ?? 0) + 1;
   }
   int byTitle(Show a, Show b) => a.title.toLowerCase().compareTo(b.title.toLowerCase());
   int compare(Show a, Show b) => switch (sort) {
-        LibrarySort.recent => (latest[b.id] ?? DateTime(0)).compareTo(latest[a.id] ?? DateTime(0)),
+        LibrarySort.recent => (latest[b.id] ?? noDate).compareTo(latest[a.id] ?? noDate),
         LibrarySort.unplayed => (unplayed[b.id] ?? 0).compareTo(unplayed[a.id] ?? 0),
         LibrarySort.title => 0,
       };

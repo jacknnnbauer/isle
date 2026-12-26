@@ -79,6 +79,5 @@ class _AvatarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_AvatarPainter old) =>
-      old.bg != bg || old.fg != fg || old.initial != initial;
+  bool shouldRepaint(_AvatarPainter old) => old.bg != bg || old.fg != fg || old.initial != initial;
 }

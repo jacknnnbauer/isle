@@ -56,7 +56,8 @@ extension SX on AppLocalizations {
 
   /// 历史分组与单集日期：今天 / 昨天 / 具体日期；不是今年的带上年份，免得把往年的单集看成今年的。
   String dayLabel(DateTime d, DateTime now) {
-    final diff = DateTime(now.year, now.month, now.day).difference(DateTime(d.year, d.month, d.day)).inDays;
+    // 只比日期，用 UTC 算：造本地时间在 Windows 上很慢，每次刷新要给几千集各算一遍，会停顿一秒左右。
+    final diff = DateTime.utc(now.year, now.month, now.day).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
     if (diff == 0) return today;
     if (diff == 1) return yesterday;
     return _date(d, withYear: d.year != now.year);

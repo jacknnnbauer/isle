@@ -42,7 +42,8 @@ class _MarkPainter extends CustomPainter {
       ..close();
     canvas.save();
     canvas.clipPath(above);
-    canvas.drawPath(flowerPath(const Size.square(76)).shift(const Offset(12, 25)), Paint()..color = BlockTone.sun.light);
+    canvas.drawPath(
+        flowerPath(const Size.square(76)).shift(const Offset(12, 25)), Paint()..color = BlockTone.sun.light);
     canvas.restore();
     canvas.drawPath(
       wave,

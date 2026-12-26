@@ -10,6 +10,7 @@ import '../../widgets/common.dart';
 import '../../widgets/cover.dart';
 import '../../widgets/cover_gestures.dart';
 import '../../widgets/item_actions.dart';
+import '../../widgets/desktop_popup.dart';
 
 /// 简洁模式播放页：跟随主题，小封面、居中大标题、细进度条、三个控制键。
 class SimplePlayerPage extends ConsumerWidget {
@@ -186,7 +187,7 @@ class SimplePlayerPage extends ConsumerWidget {
 
 void _showSimpleChapters(BuildContext context) {
   showModalBottomSheet<void>(
-    context: context,
+    context: popupContext(context),
     backgroundColor: context.colors.bgSimple,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.card))),
     builder: (_) => Consumer(

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../platform.dart';
 import '../state/dock.dart';
 import '../state/settings.dart';
 import '../theme/tokens.dart';
@@ -75,6 +76,8 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final shell = widget.shell;
+    // 电脑版的导航在外框里（DesktopFrame），这里只放页面。
+    if (isDesktop) return Scaffold(body: shell);
     final visible = ref.watch(dockVisibleProvider);
     final inset = MediaQuery.paddingOf(context).bottom;
     // 系统返回（含 Android 侧滑）：Android 13+ 要求 App 事先声明「返回由我处理」，声明来自最外层导航。

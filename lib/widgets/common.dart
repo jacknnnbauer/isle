@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../platform.dart';
 import '../state/settings.dart';
 import '../theme/block.dart';
 import '../theme/tokens.dart';
@@ -45,6 +46,107 @@ void openEpisode(BuildContext context, String id) =>
 /// 打开节目详情：留在当前 Tab，或叠在搜索页 / 播放页上，返回回到原来的页面。
 void openShow(BuildContext context, String id) => context.push('${_baseFor(context)}/show/$id');
 
+/// 开始播放后展开播放页。电脑版一直看得到正在播放，不用跳过去。
+void openPlayer(BuildContext context) {
+  if (!isDesktop) context.push('/player');
+}
+
+/// 鼠标指上去的样子：不变、浮起一点（封面、卡片）、垫一层淡底色（列表行）。
+enum Hover { none, lift, row }
+
+/// 能点的区域。电脑上鼠标移上去变成手形，按下缩一点、松开弹回来；手机上只负责点击。
+class Clickable extends StatefulWidget {
+  const Clickable(
+      {super.key,
+      required this.onTap,
+      required this.child,
+      this.onLongPress,
+      this.onSecondaryTap,
+      this.hover = Hover.none});
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final VoidCallback? onSecondaryTap;
+  final Hover hover;
+  final Widget child;
+
+  @override
+  State<Clickable> createState() => _ClickableState();
+}
+
+class _ClickableState extends State<Clickable> {
+  /// 按下的这一下归最里面的那个，外面的不跟着缩。
+  static int? _claimed;
+
+  bool _over = false;
+  double _press = 1;
+
+  void _down(PointerDownEvent e) {
+    if (_claimed == e.pointer || widget.onTap == null) return;
+    _claimed = e.pointer;
+    // 不管多大，边上都只收进去几个像素。
+    final width = context.size?.width ?? 100;
+    setState(() => _press = (1 - 7 / width).clamp(0.9, 0.99));
+  }
+
+  void _up(PointerEvent _) {
+    if (_press != 1) setState(() => _press = 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tap = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
+      onSecondaryTap: widget.onSecondaryTap,
+      child: widget.child,
+    );
+    if (!isDesktop) return tap;
+    final active = widget.onTap != null;
+    final over = active && _over && widget.hover != Hover.none;
+    final lift = over && widget.hover == Hover.lift ? 1.025 : 1.0;
+    Widget child = AnimatedScale(
+      scale: _press * lift,
+      duration: _press < 1 ? const Duration(milliseconds: 90) : const Duration(milliseconds: 320),
+      curve: _press < 1 ? Curves.easeOut : Curves.easeOutBack,
+      child: tap,
+    );
+    if (widget.hover == Hover.row) {
+      child = Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.passthrough,
+        children: [
+          Positioned(
+            left: -10,
+            right: -10,
+            top: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: over ? 1 : 0,
+                duration: Motion.state,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: context.colors.textPrimary.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          child,
+        ],
+      );
+    }
+    return MouseRegion(
+      cursor: active ? SystemMouseCursors.click : MouseCursor.defer,
+      onEnter: (_) => setState(() => _over = true),
+      onExit: (_) => setState(() => _over = false),
+      child: Listener(onPointerDown: _down, onPointerUp: _up, onPointerCancel: _up, child: child),
+    );
+  }
+}
+
 /// ≥44pt 的图标按钮，带无障碍标签。
 class TapIcon extends StatelessWidget {
   const TapIcon({
@@ -69,16 +171,68 @@ class TapIcon extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: Clickable(
         onTap: onTap,
-        child: Container(
-          width: Space.minTap,
-          height: Space.minTap,
-          alignment: Alignment.center,
-          decoration: background == null ? null : BoxDecoration(color: background, shape: BoxShape.circle),
-          child: Icon(icon, size: size, color: color ?? context.colors.textPrimary),
+        child: _HoverCircle(
+          color: color ?? context.colors.textPrimary,
+          background: background,
+          child: AnimatedSwitcher(
+            duration: Motion.state,
+            transitionBuilder: (child, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: child)),
+            child: Icon(icon, key: ValueKey(icon), size: size, color: color ?? context.colors.textPrimary),
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// 图标按钮的底：鼠标指上去，图标后面长出一个淡淡的圆。
+class _HoverCircle extends StatefulWidget {
+  const _HoverCircle({required this.color, required this.background, required this.child});
+  final Color color;
+  final Color? background;
+  final Widget child;
+
+  @override
+  State<_HoverCircle> createState() => _HoverCircleState();
+}
+
+class _HoverCircleState extends State<_HoverCircle> {
+  bool _over = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final box = Container(
+      width: Space.minTap,
+      height: Space.minTap,
+      alignment: Alignment.center,
+      decoration: widget.background == null ? null : BoxDecoration(color: widget.background, shape: BoxShape.circle),
+      child: widget.child,
+    );
+    if (!isDesktop) return box;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _over = true),
+      onExit: (_) => setState(() => _over = false),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          AnimatedScale(
+            scale: _over ? 1 : 0.5,
+            duration: Motion.state,
+            curve: Motion.curve,
+            child: AnimatedOpacity(
+              opacity: _over ? 1 : 0,
+              duration: Motion.state,
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(color: widget.color.withValues(alpha: 0.12), shape: BoxShape.circle),
+              ),
+            ),
+          ),
+          box,
+        ],
       ),
     );
   }
@@ -111,6 +265,15 @@ class SectionHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 电脑上鼠标变成手形；自己处理按下效果的按钮用。
+class HandCursor extends StatelessWidget {
+  const HandCursor({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => isDesktop ? MouseRegion(cursor: SystemMouseCursors.click, child: child) : child;
 }
 
 /// 胶囊按钮：主按钮（accent）、深色、描边三种。
@@ -176,7 +339,8 @@ class _PillButtonState extends State<PillButton> {
     );
     return Semantics(
       button: true,
-      child: GestureDetector(
+      child: HandCursor(
+          child: GestureDetector(
         onTapDown: (_) => setState(() => _down = true),
         onTapCancel: () => setState(() => _down = false),
         onTapUp: (_) => setState(() => _down = false),
@@ -198,7 +362,7 @@ class _PillButtonState extends State<PillButton> {
             child: content,
           ),
         ),
-      ),
+      )),
     );
   }
 }

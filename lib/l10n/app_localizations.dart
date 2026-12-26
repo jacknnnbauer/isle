@@ -542,6 +542,18 @@ abstract class AppLocalizations {
   /// **'已听完'**
   String get allListened;
 
+  /// No description provided for @noAudio.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有音频'**
+  String get noAudio;
+
+  /// No description provided for @noAudioHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个订阅源里只有文章，没有能播放的音频。'**
+  String get noAudioHint;
+
   /// No description provided for @guest.
   ///
   /// In zh, this message translates to:
@@ -1489,6 +1501,84 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'经典'**
   String get lookClassic;
+
+  /// No description provided for @desktopLayout.
+  ///
+  /// In zh, this message translates to:
+  /// **'窗口布局'**
+  String get desktopLayout;
+
+  /// No description provided for @layoutColumns.
+  ///
+  /// In zh, this message translates to:
+  /// **'三栏'**
+  String get layoutColumns;
+
+  /// No description provided for @layoutTopBar.
+  ///
+  /// In zh, this message translates to:
+  /// **'顶栏'**
+  String get layoutTopBar;
+
+  /// No description provided for @layoutBoard.
+  ///
+  /// In zh, this message translates to:
+  /// **'一屏'**
+  String get layoutBoard;
+
+  /// No description provided for @miniPlayer.
+  ///
+  /// In zh, this message translates to:
+  /// **'迷你小窗'**
+  String get miniPlayer;
+
+  /// No description provided for @windowMinimize.
+  ///
+  /// In zh, this message translates to:
+  /// **'最小化'**
+  String get windowMinimize;
+
+  /// No description provided for @windowMaximize.
+  ///
+  /// In zh, this message translates to:
+  /// **'最大化'**
+  String get windowMaximize;
+
+  /// No description provided for @windowRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'还原窗口'**
+  String get windowRestore;
+
+  /// No description provided for @windowClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get windowClose;
+
+  /// No description provided for @nothingPlaying.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有在播放'**
+  String get nothingPlaying;
+
+  /// No description provided for @nothingPlayingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点任何一集的播放键，就会出现在这里。'**
+  String get nothingPlayingHint;
+
+  /// No description provided for @listenedHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'今年 {n} 小时'**
+  String listenedHours(int n);
+
+  /// No description provided for @listenedMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'今年 {n} 分钟'**
+  String listenedMinutes(int n);
 
   /// No description provided for @greetMorning.
   ///

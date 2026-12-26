@@ -245,6 +245,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allListened => 'All played';
 
   @override
+  String get noAudio => 'No audio';
+
+  @override
+  String get noAudioHint => 'This feed only has articles, nothing to play.';
+
+  @override
   String get guest => 'Guest';
 
   @override
@@ -809,6 +815,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lookClassic => 'Classic';
+
+  @override
+  String get desktopLayout => 'Window layout';
+
+  @override
+  String get layoutColumns => 'Three columns';
+
+  @override
+  String get layoutTopBar => 'Top bar';
+
+  @override
+  String get layoutBoard => 'One screen';
+
+  @override
+  String get miniPlayer => 'Mini player';
+
+  @override
+  String get windowMinimize => 'Minimize';
+
+  @override
+  String get windowMaximize => 'Maximize';
+
+  @override
+  String get windowRestore => 'Restore window';
+
+  @override
+  String get windowClose => 'Close';
+
+  @override
+  String get nothingPlaying => 'Nothing playing';
+
+  @override
+  String get nothingPlayingHint =>
+      'Press play on any episode and it shows up here.';
+
+  @override
+  String listenedHours(int n) {
+    return '$n hr this year';
+  }
+
+  @override
+  String listenedMinutes(int n) {
+    return '$n min this year';
+  }
 
   @override
   String get greetMorning => 'Morning\nlistening';

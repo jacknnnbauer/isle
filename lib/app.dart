@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'platform.dart';
 import 'router.dart';
 import 'state/settings.dart';
 import 'sync/sync_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/desktop_frame.dart';
+import 'widgets/desktop_popup.dart';
 
 class PodcastApp extends ConsumerWidget {
   const PodcastApp({super.key});
@@ -28,7 +31,11 @@ class PodcastApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => _SyncOnBackground(child: child!),
+      scrollBehavior: const DesktopScrollBehavior(),
+      // 电脑版外框在页面导航外面，里面的搜索框、提示气泡、菜单要有自己的 Overlay。
+      builder: (context, child) => _SyncOnBackground(
+        child: isDesktop ? DesktopPopupHost(child: DesktopFrame(child: child!)) : child!,
+      ),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../state/library.dart';
+import '../../state/search_box.dart';
 import '../../state/settings.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/feed_actions.dart';
@@ -16,13 +17,10 @@ class SimpleSearchPage extends ConsumerStatefulWidget {
   ConsumerState<SimpleSearchPage> createState() => _SimpleSearchPageState();
 }
 
-class _SimpleSearchPageState extends ConsumerState<SimpleSearchPage> {
-  final _controller = TextEditingController();
-
-  /// 已提交的搜索词；也可以直接粘贴 RSS 链接。
-  String _submitted = '';
-
-  void _submit(String raw) {
+class _SimpleSearchPageState extends ConsumerState<SimpleSearchPage> with SearchInput {
+  /// 也可以直接粘贴 RSS 链接。
+  @override
+  void submit(String raw) {
     final q = raw.trim();
     if (q.isEmpty) return;
     if (looksLikeUrl(q)) {
@@ -30,13 +28,7 @@ class _SimpleSearchPageState extends ConsumerState<SimpleSearchPage> {
       return;
     }
     ref.read(recentSearchesProvider.notifier).add(q);
-    setState(() => _submitted = q);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+    setState(() => submitted = q);
   }
 
   @override
@@ -50,41 +42,39 @@ class _SimpleSearchPageState extends ConsumerState<SimpleSearchPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Space.pageSimple, 6, 8, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      autofocus: true,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: _submit,
-                      onChanged: (v) {
-                        if (v.trim().isEmpty) setState(() => _submitted = '');
-                      },
-                      style: context.text.bodyLarge,
-                      decoration: InputDecoration(
-                        hintText: s.searchHintSimple,
-                        hintStyle: context.text.bodyLarge?.copyWith(color: c.textTertiary),
-                        prefixIcon: Icon(Icons.search_rounded, size: 20, color: c.textTertiary),
-                        filled: true,
-                        fillColor: c.segmentTrack,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                        border:
-                            OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            if (!SearchInFrame.of(context))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Space.pageSimple, 6, 8, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: controller,
+                        autofocus: true,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: submit,
+                        style: context.text.bodyLarge,
+                        decoration: InputDecoration(
+                          hintText: s.searchHintSimple,
+                          hintStyle: context.text.bodyLarge?.copyWith(color: c.textTertiary),
+                          prefixIcon: Icon(Icons.search_rounded, size: 20, color: c.textTertiary),
+                          filled: true,
+                          fillColor: c.segmentTrack,
+                          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                          border:
+                              OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                        ),
                       ),
                     ),
-                  ),
-                  TextButton(
-                    onPressed: () => context.pop(),
-                    style: TextButton.styleFrom(minimumSize: const Size(44, 44), foregroundColor: c.textPrimary),
-                    child: Text(s.cancel, style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                  ),
-                ],
+                    TextButton(
+                      onPressed: () => context.pop(),
+                      style: TextButton.styleFrom(minimumSize: const Size(44, 44), foregroundColor: c.textPrimary),
+                      child: Text(s.cancel, style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            if (_submitted.isEmpty)
+            if (submitted.isEmpty)
               Expanded(
                 child: Center(
                   child: Text(s.searchEmptyHint,
@@ -95,7 +85,7 @@ class _SimpleSearchPageState extends ConsumerState<SimpleSearchPage> {
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.only(top: 12, bottom: 40),
-                  children: [SearchResults(query: _submitted, simple: true)],
+                  children: [SearchResults(query: submitted, simple: true)],
                 ),
               ),
           ],

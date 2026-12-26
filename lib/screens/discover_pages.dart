@@ -91,8 +91,8 @@ class ForYouPage extends ConsumerWidget {
               runSpacing: 20,
               children: [
                 for (final show in shows)
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
+                  Clickable(
+                    hover: Hover.lift,
                     onTap: () => openAnyShow(context, ref, show),
                     child: SizedBox(
                       width: w,

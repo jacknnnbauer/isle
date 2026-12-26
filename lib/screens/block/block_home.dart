@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/models.dart';
 import '../../data/sample_data.dart';
 import '../../state/discover.dart';
+import '../../platform.dart';
 import '../../state/player.dart';
 import '../../state/settings.dart';
 import '../../state/tones.dart';
@@ -80,21 +81,28 @@ class _BlockHomePageState extends ConsumerState<BlockHomePage> {
               padding: const EdgeInsets.fromLTRB(Space.page, 0, 14, 0),
               child: Row(
                 children: [
-                  Expanded(child: Text(greeting, style: blockText(40, color: c.textPrimary, height: 1.08))),
-                  Semantics(
-                    button: true,
-                    label: s.search,
-                    child: GestureDetector(
-                      onTap: () => context.push('/search'),
-                      child: Flower(
-                        size: 68,
-                        petals: 8,
-                        depth: 0.09,
-                        color: BlockTone.lilac.of(context),
-                        child: const Icon(Icons.search_rounded, size: 28, color: kInk),
+                  Expanded(
+                      child: Text(
+                          isWide(context)
+                              ? greeting.replaceAll('\n', s.localeName.startsWith('en') ? ' ' : '')
+                              : greeting,
+                          style: blockText(40, color: c.textPrimary, height: 1.08))),
+                  // 电脑版外框里已经有搜索。
+                  if (!isDesktop)
+                    Semantics(
+                      button: true,
+                      label: s.search,
+                      child: Clickable(
+                        onTap: () => context.push('/search'),
+                        child: Flower(
+                          size: 68,
+                          petals: 8,
+                          depth: 0.09,
+                          color: BlockTone.lilac.of(context),
+                          child: const Icon(Icons.search_rounded, size: 28, color: kInk),
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -113,7 +121,7 @@ class _BlockHomePageState extends ConsumerState<BlockHomePage> {
                 ),
               ),
             ),
-            if (hasEpisode) ...[
+            if (hasEpisode && !isDesktop) ...[
               const SizedBox(height: 14),
               const Padding(padding: EdgeInsets.symmetric(horizontal: _edge), child: _ContinueBlock()),
             ],
@@ -124,7 +132,9 @@ class _BlockHomePageState extends ConsumerState<BlockHomePage> {
                 const SizedBox(height: 4),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: _edge),
-                  child: ShowMosaic(shows: d.recommended.take(6).toList()),
+                  child: ShowMosaic(
+                    shows: d.recommended.take(MediaQuery.sizeOf(context).width >= 1000 ? 9 : 6).toList(),
+                  ),
                 ),
               ],
               const SizedBox(height: 28),
@@ -136,7 +146,18 @@ class _BlockHomePageState extends ConsumerState<BlockHomePage> {
               ),
               const SizedBox(height: 28),
               SectionHeader(title: s.charts, action: s.fullCharts, onAction: () => context.push('/charts')),
-              for (var i = 0; i < d.charts.length; i++) ChartRow(rank: i + 1, show: d.charts[i]),
+              if (isWide(context))
+                for (var i = 0; i < d.charts.length; i += 2)
+                  Row(children: [
+                    Expanded(child: ChartRow(rank: i + 1, show: d.charts[i])),
+                    Expanded(
+                      child: i + 1 < d.charts.length
+                          ? ChartRow(rank: i + 2, show: d.charts[i + 1])
+                          : const SizedBox.shrink(),
+                    ),
+                  ])
+              else
+                for (var i = 0; i < d.charts.length; i++) ChartRow(rank: i + 1, show: d.charts[i]),
               if (d.charts.isEmpty) ChartsPlaceholder(status: d.chartsStatus),
               const SizedBox(height: 28),
               SectionHeader(title: s.browseCategories),
@@ -165,7 +186,8 @@ class _ContinueBlock extends ConsumerWidget {
     final ep = np.episode!;
     final show = showById(ep.showId);
     final tone = toneOf(ref, show);
-    return GestureDetector(
+    return Clickable(
+      hover: Hover.lift,
       onTap: () => openEpisode(context, ep.id),
       child: Container(
         // 系统字号调大时跟着变高，标题不压到进度线。
@@ -249,23 +271,36 @@ class ShowMosaic extends StatelessWidget {
     final groups = [
       for (var i = 0; i < shows.length; i += 3) shows.sublist(i, (i + 3).clamp(0, shows.length)),
     ];
+    // 宽窗口一行放两到三组。
+    final width = MediaQuery.sizeOf(context).width;
+    final perRow = width >= 1000 ? 3 : (isWide(context) ? 2 : 1);
     return Column(
       children: [
-        for (var g = 0; g < groups.length; g++) ...[
+        for (var g = 0; g < groups.length; g += perRow) ...[
           if (g > 0) const SizedBox(height: _gap),
-          _group(groups[g], bigFirst: g.isEven),
+          Row(
+            children: [
+              for (var i = g; i < g + perRow && i < groups.length; i++) ...[
+                if (i > g) const SizedBox(width: _gap),
+                Expanded(
+                  child: _group(groups[i], bigFirst: perRow > 1 || i.isEven, tall: i > g),
+                ),
+              ],
+            ],
+          ),
         ],
       ],
     );
   }
 
-  Widget _group(List<Show> shows, {required bool bigFirst}) {
+  /// [tall]：旁边有完整的一组，不满三档时也做成一样高。
+  Widget _group(List<Show> shows, {required bool bigFirst, bool tall = false}) {
     // 最后一组不满三档：并排放小块，不留空洞。
     if (shows.length < 3) {
       return Row(children: [
         for (var i = 0; i < shows.length; i++) ...[
           if (i > 0) const SizedBox(width: _gap),
-          Expanded(child: _ShowBlock(show: shows[i], height: _small)),
+          Expanded(child: _ShowBlock(show: shows[i], height: tall ? _big : _small)),
         ],
       ]);
     }
@@ -298,7 +333,7 @@ class _ShowBlock extends ConsumerWidget {
     final big = height > 150;
     return Semantics(
       button: true,
-      child: GestureDetector(
+      child: Clickable(
         onTap: () => openAnyShow(context, ref, show),
         child: Container(
           width: double.infinity,
@@ -349,7 +384,8 @@ class _PickBlock extends ConsumerWidget {
     final color = BlockTone.lilac.of(context);
     return Semantics(
       button: true,
-      child: GestureDetector(
+      child: Clickable(
+        hover: Hover.lift,
         onTap: () => context.push('/collection'),
         child: Container(
           padding: const EdgeInsets.all(18),

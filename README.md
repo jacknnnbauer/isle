@@ -13,7 +13,7 @@
 <img src="docs/assets/simple.webp" width="24%" alt="简洁模式">
 </p>
 
-> **Isle** is a podcast app for Android, built with Flutter. No account needed: pick a few topics and start listening. Subscriptions, downloads and progress stay on your phone. The interface is available in Chinese and English.
+> **Isle** is a podcast app for Android and Windows, built with Flutter. No account needed: pick a few topics and start listening. Subscriptions, downloads and progress stay on your device. The interface is available in Chinese and English.
 
 ## 功能
 
@@ -22,13 +22,14 @@
 - **收听**：后台播放、通知栏和锁屏控制、章节、倍速、按住临时两倍速、睡眠定时、跳过片头、跳过静音、连续播放。
 - **离线**：下载单集；订阅的节目可以在 Wi-Fi 下自动下载，每档留最近 3 集。
 - **收听回顾**：在「我的」里连点三下卡片打开。统计只在手机上算。
+- **电脑版**：三种布局可选，另有迷你小窗。
 - **外观**：色块、经典两种风格，另有简洁模式；浅色和深色；中文和 English。
 
-安卓 7.0 及以上。代码里有 iOS 工程，但还没有发布 iPhone 版。
+安卓 7.0 及以上，Windows 10 及以上（64 位）。代码里有 iOS 工程，但还没有发布 iPhone 版。
 
 ## 隐私
 
-不需要账号。订阅、进度和收听记录都只存在手机上。推荐、榜单和搜索使用 Apple 播客的公开目录，音频直接从节目自己的地址播放；这些服务会收到正常的网络请求。
+不需要账号。订阅、进度和收听记录都只存在你的设备上。推荐、榜单和搜索使用 Apple 播客的公开目录，音频直接从节目自己的地址播放；自己添加的订阅源没有清楚的封面时，会到它的网站取图标。这些服务会收到正常的网络请求。
 
 ## 自己编译
 
@@ -43,7 +44,9 @@ flutter run
 flutter test
 ```
 
-没有配置签名时，发布包会用调试签名。要用自己的签名，在用户目录下建 `.isle/key.properties`，写上 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`。
+Windows 版需要 Visual Studio 的 C++ 工具，用 `flutter build windows` 编译；安装包的脚本在 `windows/installer/isle.nsi`，用 NSIS 打包。
+
+没有配置签名时，安卓发布包会用调试签名。要用自己的签名，在用户目录下建 `.isle/key.properties`，写上 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`。
 
 登录同步（Apple / Google + Firestore）的代码已经写好，默认不启用，配置方法见 [firebase-setup.md](firebase-setup.md)。
 
@@ -62,12 +65,14 @@ lib/
   widgets/    共用组件
 docs/         官网
 test/         自动测试
+windows/      Windows 窗口与安装包
 ```
 
 改代码时注意：
 
 - 只在 Dart 里按名字使用的 Android 资源，要写进 `android/app/src/main/res/raw/keep.xml`，否则发布包会把它们删掉。
 - 单集列表要逐行构建，不要整个放进 `Column`，大节目有上千集。
+- 不要在循环里造本地时间 `DateTime(年, 月, 日)`，在 Windows 上很慢；用 `DateTime.utc`。
 - 版本号要同时改 `pubspec.yaml` 和 `lib/screens/help_page.dart`。
 
 ## 授权

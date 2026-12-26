@@ -239,6 +239,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get allListened => '已听完';
 
   @override
+  String get noAudio => '没有音频';
+
+  @override
+  String get noAudioHint => '这个订阅源里只有文章，没有能播放的音频。';
+
+  @override
   String get guest => '本机用户';
 
   @override
@@ -761,6 +767,49 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lookClassic => '经典';
+
+  @override
+  String get desktopLayout => '窗口布局';
+
+  @override
+  String get layoutColumns => '三栏';
+
+  @override
+  String get layoutTopBar => '顶栏';
+
+  @override
+  String get layoutBoard => '一屏';
+
+  @override
+  String get miniPlayer => '迷你小窗';
+
+  @override
+  String get windowMinimize => '最小化';
+
+  @override
+  String get windowMaximize => '最大化';
+
+  @override
+  String get windowRestore => '还原窗口';
+
+  @override
+  String get windowClose => '关闭';
+
+  @override
+  String get nothingPlaying => '还没有在播放';
+
+  @override
+  String get nothingPlayingHint => '点任何一集的播放键，就会出现在这里。';
+
+  @override
+  String listenedHours(int n) {
+    return '今年 $n 小时';
+  }
+
+  @override
+  String listenedMinutes(int n) {
+    return '今年 $n 分钟';
+  }
 
   @override
   String get greetMorning => '早上\n听什么';

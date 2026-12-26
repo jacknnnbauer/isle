@@ -17,6 +17,7 @@ import '../../widgets/cover.dart';
 import '../../widgets/cover_backdrop.dart';
 import '../../widgets/cover_gestures.dart';
 import '../../widgets/wave_seek_bar.dart';
+import '../../widgets/desktop_popup.dart';
 
 /// 丰富模式播放页：深色沉浸，只保留必要元素。下载、分享、睡眠定时收在「更多」与章节面板里。
 /// 背景是封面放大模糊再压暗（每个节目自带颜色），播放键用封面主色（`cover_backdrop.dart`）。
@@ -301,7 +302,7 @@ class _TextControl extends StatelessWidget {
 Future<void> showChaptersSheet(BuildContext context) {
   final block = context.colors.block;
   return showModalBottomSheet<void>(
-    context: context,
+    context: popupContext(context),
     backgroundColor: block ? const Color(0xFF1F1A26) : const Color(0xFF17171A),
     barrierColor: const Color(0x8C080A0C),
     isScrollControlled: true,

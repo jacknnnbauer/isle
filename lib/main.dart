@@ -1,17 +1,23 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'audio/audio_handler.dart';
+import 'data/cover_cache.dart';
 import 'download/downloader.dart';
 import 'firebase_options.dart';
+import 'platform.dart';
+import 'desktop_binding.dart';
 import 'state/discover.dart';
 import 'state/downloads.dart';
 import 'state/feeds.dart';
@@ -21,7 +27,8 @@ import 'sync/firebase_backend.dart';
 import 'sync/sync_service.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  // 电脑版有自己的绑定：滚轮平滑滚动，动画准点出帧。
+  isDesktop ? DesktopBinding.ensureInitialized() : WidgetsFlutterBinding.ensureInitialized();
   // 全面屏：内容延伸到状态栏与手势条下方，由各页面自行让出安全区。
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
@@ -29,6 +36,9 @@ Future<void> main() async {
     systemNavigationBarColor: Colors.transparent,
     systemNavigationBarContrastEnforced: false,
   ));
+  // just_audio 本身没有 Windows 实现，桌面版换成 mpv 内核。
+  if (Platform.isWindows) JustAudioMediaKit.ensureInitialized(linux: false);
+  CachedNetworkImageProvider.defaultCacheManager = CoverCache();
   final prefs = await SharedPreferences.getInstance();
   final feedCache = await FeedCache.open(await getApplicationSupportDirectory());
   final audio = await AudioService.init(

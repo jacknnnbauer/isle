@@ -368,46 +368,50 @@ class _MorphPlayButtonState extends State<MorphPlayButton> {
       button: true,
       label: w.label,
       hint: w.hint,
-      child: GestureDetector(
-        onTapDown: (_) => _set(true),
-        onTapUp: (_) => _set(false),
-        onTapCancel: () => _set(false),
-        onTap: () {
-          HapticFeedback.lightImpact();
-          w.onTap();
-        },
-        onLongPressStart: w.onHoldStart == null
-            ? null
-            : (_) {
-                _set(true);
-                w.onHoldStart!();
-              },
-        onLongPressEnd: w.onHoldEnd == null
-            ? null
-            : (_) {
-                _set(false);
-                w.onHoldEnd!();
-              },
-        child: AnimatedScale(
-          scale: _down ? 0.94 : 1,
-          duration: Motion.tap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 450),
-            curve: Curves.easeOutBack,
-            width: w.width,
-            height: w.height,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: w.color,
-              borderRadius: BorderRadius.circular(w.playing ? w.height * 0.3 : w.height / 2),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTapDown: (_) => _set(true),
+          onTapUp: (_) => _set(false),
+          onTapCancel: () => _set(false),
+          onTap: () {
+            HapticFeedback.lightImpact();
+            w.onTap();
+          },
+          onLongPressStart: w.onHoldStart == null
+              ? null
+              : (_) {
+                  _set(true);
+                  w.onHoldStart!();
+                },
+          onLongPressEnd: w.onHoldEnd == null
+              ? null
+              : (_) {
+                  _set(false);
+                  w.onHoldEnd!();
+                },
+          child: AnimatedScale(
+            scale: _down ? 0.94 : 1,
+            duration: Motion.tap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 450),
+              curve: Curves.easeOutBack,
+              width: w.width,
+              height: w.height,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: w.color,
+                borderRadius: BorderRadius.circular(w.playing ? w.height * 0.3 : w.height / 2),
+              ),
+              child: w.playing && w.buffering
+                  ? SizedBox.square(
+                      dimension: w.iconSize * 0.75,
+                      child:
+                          CircularProgressIndicator(strokeWidth: 3.5, color: w.iconColor, strokeCap: StrokeCap.round),
+                    )
+                  : Icon(w.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      size: w.iconSize, color: w.iconColor),
             ),
-            child: w.playing && w.buffering
-                ? SizedBox.square(
-                    dimension: w.iconSize * 0.75,
-                    child: CircularProgressIndicator(strokeWidth: 3.5, color: w.iconColor, strokeCap: StrokeCap.round),
-                  )
-                : Icon(w.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    size: w.iconSize, color: w.iconColor),
           ),
         ),
       ),

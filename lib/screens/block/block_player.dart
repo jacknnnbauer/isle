@@ -18,6 +18,7 @@ import '../../widgets/cover.dart';
 import '../../widgets/cover_gestures.dart';
 import '../../widgets/download_button.dart';
 import '../../widgets/item_actions.dart';
+import '../../widgets/side_button.dart';
 import '../rich/rich_player.dart' show showChaptersSheet;
 
 /// 「色块」外观的播放页：整屏是这档节目的颜色，封面裁成圆放在花边里，播放时花边慢慢转。
@@ -180,7 +181,7 @@ class BlockPlayerPage extends ConsumerWidget {
                     children: [
                       Expanded(
                         flex: 10,
-                        child: _SideButton(
+                        child: SideButton(
                             label: '-15',
                             semantics: s.back15,
                             color: side,
@@ -208,7 +209,7 @@ class BlockPlayerPage extends ConsumerWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         flex: 10,
-                        child: _SideButton(
+                        child: SideButton(
                             label: '+30',
                             semantics: s.fwd30,
                             color: side,
@@ -252,62 +253,6 @@ class BlockPlayerPage extends ConsumerWidget {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// -15 / +30：外侧大圆角、内侧小圆角，和中间的播放键拼成一条；按下变色并缩一点。
-class _SideButton extends StatefulWidget {
-  const _SideButton({
-    required this.label,
-    required this.semantics,
-    required this.color,
-    required this.textColor,
-    required this.left,
-    required this.onTap,
-  });
-  final String label;
-  final String semantics;
-  final Color color;
-  final Color textColor;
-  final bool left;
-  final VoidCallback onTap;
-
-  @override
-  State<_SideButton> createState() => _SideButtonState();
-}
-
-class _SideButtonState extends State<_SideButton> {
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final big = Radius.circular(_down ? 24 : 44);
-    const small = Radius.circular(18);
-    return Semantics(
-      button: true,
-      label: widget.semantics,
-      excludeSemantics: true,
-      onTap: widget.onTap,
-      child: GestureDetector(
-        onTapDown: (_) => setState(() => _down = true),
-        onTapUp: (_) => setState(() => _down = false),
-        onTapCancel: () => setState(() => _down = false),
-        onTap: () {
-          HapticFeedback.selectionClick();
-          widget.onTap();
-        },
-        child: AnimatedContainer(
-          duration: Motion.state,
-          curve: Motion.curve,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: widget.color,
-            borderRadius: BorderRadius.horizontal(left: widget.left ? big : small, right: widget.left ? small : big),
-          ),
-          child: Text(widget.label, style: blockText(20, color: widget.textColor)),
         ),
       ),
     );

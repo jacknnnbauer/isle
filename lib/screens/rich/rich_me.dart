@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../platform.dart';
 import '../../state/settings.dart';
 import '../../sync/sync_service.dart';
 import '../../theme/tokens.dart';
@@ -68,6 +69,14 @@ class RichMePage extends ConsumerWidget {
               ],
             ),
           ),
+          if (isDesktop) ...[
+            _Label(s.desktopLayout),
+            Segmented(
+              labels: [s.layoutColumns, s.layoutTopBar, s.layoutBoard],
+              index: st.desktopLayout.index,
+              onChanged: (i) => ctrl.setDesktopLayout(DesktopLayout.values[i]),
+            ),
+          ],
           _Label(s.lookStyle),
           Segmented(
             labels: [s.lookBlock, s.lookClassic],
@@ -154,8 +163,7 @@ class _ProfileCard extends ConsumerWidget {
     // 副标题：会员显示到期日；否则已登录显示同步状态，未登录显示「保存在本机」。
     final subtitle = isPro ? s.proUntil : syncStatusText(s, sync);
     // 整张卡片点了：未登录弹登录面板，已登录弹账号操作（同「登录同步」按钮）。
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return Clickable(
       onTap: () => onAccountTap(context, ref),
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -197,7 +205,7 @@ class _ProfileCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   // 同步失败时点副标题重试。
-                  GestureDetector(
+                  Clickable(
                     onTap: sync.status == SyncStatus.failed ? () => ref.read(syncProvider.notifier).syncNow() : null,
                     child: Text(subtitle,
                         style: context.text.bodySmall?.copyWith(
@@ -246,7 +254,7 @@ class _ModeCard extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      child: GestureDetector(
+      child: Clickable(
         onTap: onTap,
         child: AnimatedContainer(
           duration: Motion.state,
@@ -325,8 +333,7 @@ class _Row extends StatelessWidget {
     final c = context.colors;
     // 带数值的行（倍速、自动下载）点了直接切换：轻震 + 数值跳动。
     final tap = onTap;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return Clickable(
       onTap: value != null && tap != null ? withTick(tap) : tap,
       child: SizedBox(
         height: 56,

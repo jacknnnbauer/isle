@@ -1,0 +1,10 @@
+Isle uses the following separate component:
+
+libmpv (libmpv-2.dll), including FFmpeg
+License: GNU Lesser General Public License, version 3 or later
+  https://www.gnu.org/licenses/lgpl-3.0.html
+  https://www.gnu.org/licenses/gpl-3.0.html
+Binary and build scripts: https://github.com/media-kit/libmpv-win32-audio-build
+Source: https://github.com/mpv-player/mpv  https://github.com/FFmpeg/FFmpeg
+
+It is loaded as a separate DLL. You may replace libmpv-2.dll with your own build.

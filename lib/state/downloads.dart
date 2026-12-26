@@ -125,7 +125,7 @@ class DownloadsNotifier extends Notifier<Map<String, DownloadRecord>> {
     final newestPerShow = <String, Episode>{};
     for (final e in newEpisodes) {
       final cur = newestPerShow[e.showId];
-      if (cur == null || (e.published ?? DateTime(0)).isAfter(cur.published ?? DateTime(0))) {
+      if (cur == null || (e.published ?? noDate).isAfter(cur.published ?? noDate)) {
         newestPerShow[e.showId] = e;
       }
     }
@@ -155,7 +155,7 @@ class DownloadsNotifier extends Notifier<Map<String, DownloadRecord>> {
   /// 每个节目的自动下载只保留最近 [keepPerShow] 集，多的删掉最早的。手动下载的不动。
   void _enforceRetention(String showId) {
     final auto = state.values.where((r) => r.done && r.meta.auto && r.meta.showId == showId).toList()
-      ..sort((a, b) => (b.at ?? DateTime(0)).compareTo(a.at ?? DateTime(0)));
+      ..sort((a, b) => (b.at ?? noDate).compareTo(a.at ?? noDate));
     for (final r in auto.skip(keepPerShow)) {
       delete(r.meta.episodeId);
     }

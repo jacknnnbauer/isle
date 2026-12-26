@@ -56,6 +56,35 @@ void main() {
       expect(e.summary, '第一段：完整的节目笔记。\n第二段：嘉宾与时间轴。');
     });
 
+    test('字段写法各异也读得对：CDATA 里的标签、实体、属性引号、同名子标签', () {
+      const xml = '''<rss><channel><title>甲 &amp; 乙</title>
+<item><title><![CDATA[A </item> <b>]]> &amp; B</title><image><title>封面</title></image>
+<guid isPermaLink="false">1</guid><description>&lt;p&gt;一&lt;/p&gt;&lt;p&gt;二&lt;/p&gt;</description>
+<enclosure length='2097152' type="audio/mpeg" url='https://a.test/1.mp3?a=1&amp;b=2'/>
+<itunes:duration/></item>
+<!-- <item><title>注释掉的</title></item> -->
+<link>https://a.test</link></channel></rss>''';
+      final f = parseFeed(xml, feedUrl: 'https://a.test/rss');
+      expect(f.show.title, '甲 & 乙');
+      final e = f.episodes.single;
+      expect(e.title, 'A </item> <b> & B');
+      expect(e.summary, '一\n二');
+      expect(e.audioUrl, 'https://a.test/1.mp3?a=1&b=2');
+      expect(e.sizeMb, 2);
+    });
+
+    test('只有开头一段的 RSS：读出完整的那几集；旧的在前时不用', () {
+      String item(int day) =>
+          '<item><title>第$day集</title><guid>$day</guid><pubDate>${'$day'.padLeft(2, '0')} Sep 2024 08:00:00 GMT</pubDate>'
+          '<enclosure url="https://a.test/$day.mp3"/></item>';
+      const head = '<rss><channel><title>甲</title>';
+      final f = parseFeedHead('$head${item(9)}${item(8)}<item><title>第7', feedUrl: 'https://a.test/rss')!;
+      expect(f.partial, isTrue);
+      expect(f.episodes.map((e) => e.title), ['第9集', '第8集']);
+      expect(parseFeedHead('$head${item(1)}${item(2)}', feedUrl: 'https://a.test/rss'), isNull);
+      expect(parseFeedHead('<html>', feedUrl: 'https://a.test/rss'), isNull);
+    });
+
     test('节目信息', () {
       expect(feed.show.title, '测试播客');
       expect(feed.show.author, '主播甲');
@@ -65,6 +94,19 @@ void main() {
       expect(feed.show.feedUrl, 'https://example.com/feed.xml');
       expect(feed.show.id, showIdFor('https://example.com/feed.xml'));
       expect(feed.show.meta, 'Technology');
+    });
+
+    test('文章配图不是音频；图和音频都有时取音频', () {
+      String item(String body) => '<rss><channel><title>x</title><item><title>a</title>$body</item></channel></rss>';
+      List<String?> audio(String body) =>
+          parseFeed(item(body), feedUrl: 'https://x.test').episodes.map((e) => e.audioUrl).toList();
+      expect(audio('<enclosure url="https://x.test/p.jpg" type="image/jpeg" length="1"/>'), isEmpty);
+      expect(audio('<enclosure url="https://x.test/p.webp?w=1"/>'), isEmpty);
+      expect(
+          audio(
+              '<enclosure url="https://x.test/p.jpg" type="image/jpeg"/><enclosure url="https://x.test/a.mp3" type="audio/mpeg"/>'),
+          ['https://x.test/a.mp3']);
+      expect(audio('<enclosure url="https://x.test/play?id=1"/>'), ['https://x.test/play?id=1']);
     });
 
     test('只收有音频的单集，按发布时间新的在前', () {

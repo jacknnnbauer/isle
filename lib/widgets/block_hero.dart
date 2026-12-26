@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../platform.dart';
 import '../theme/block.dart';
 import '../theme/tokens.dart';
 import 'scroll_hide_dock.dart';
@@ -69,16 +72,19 @@ class _BlockHeroPageState extends State<BlockHeroPage> {
                   children: [
                     Container(
                       key: _heroKey,
+                      margin: isDesktop ? EdgeInsets.fromLTRB(12, math.max(top, 12), 12, 0) : null,
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
                         color: widget.tone.of(context),
-                        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(40)),
+                        borderRadius: isDesktop
+                            ? BorderRadius.circular(Radii.dock)
+                            : const BorderRadius.vertical(bottom: Radius.circular(40)),
                       ),
                       child: Stack(
                         children: [
                           if (widget.decoration != null) widget.decoration!,
                           Padding(
-                            padding: EdgeInsets.fromLTRB(Space.page, top + 56, Space.page, 20),
+                            padding: EdgeInsets.fromLTRB(Space.page, (isDesktop ? 0 : top) + 56, Space.page, 20),
                             child: SizedBox(width: double.infinity, child: widget.hero),
                           ),
                         ],
@@ -90,9 +96,9 @@ class _BlockHeroPageState extends State<BlockHeroPage> {
               ),
             ),
             Positioned(
-              top: top + 4,
-              left: 12,
-              right: 12,
+              top: isDesktop ? math.max(top, 12) + 4 : top + 4,
+              left: isDesktop ? 20 : 12,
+              right: isDesktop ? 20 : 12,
               child: HideOnScroll(
                 child: Row(
                   children: widget.actions(_past ? c.textPrimary : widget.tone.on, _past ? c.surface : null),

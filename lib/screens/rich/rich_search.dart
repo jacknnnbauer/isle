@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../state/library.dart';
+import '../../state/search_box.dart';
 import '../../state/settings.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/app_shell.dart';
@@ -21,40 +22,26 @@ class RichSearchPage extends ConsumerStatefulWidget {
   ConsumerState<RichSearchPage> createState() => _RichSearchPageState();
 }
 
-class _RichSearchPageState extends ConsumerState<RichSearchPage> {
-  final _controller = TextEditingController();
+class _RichSearchPageState extends ConsumerState<RichSearchPage> with SearchInput {
   int _scope = 0;
 
-  /// 已提交的搜索词；为空时显示最近搜索、热门与分类。
-  String _submitted = '';
-
-  void _submit(String raw) {
+  @override
+  void submit(String raw) {
     final q = raw.trim();
     if (q.isEmpty) return;
-    FocusScope.of(context).unfocus();
+    unfocus();
     // 粘贴的是 RSS 链接：直接打开节目。
     if (looksLikeUrl(q)) {
       openFeedUrl(context, ref, q);
       return;
     }
     ref.read(recentSearchesProvider.notifier).add(q);
-    setState(() => _submitted = q);
+    setState(() => submitted = q);
   }
 
   void _searchFor(String q) {
-    _controller.text = q;
-    _submit(q);
-  }
-
-  void _clear() {
-    _controller.clear();
-    setState(() => _submitted = '');
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+    controller.text = q;
+    submit(q);
   }
 
   @override
@@ -68,17 +55,13 @@ class _RichSearchPageState extends ConsumerState<RichSearchPage> {
 
     if (c.block) {
       return BlockSearchView(
-        controller: _controller,
-        submitted: _submitted,
+        controller: controller,
+        submitted: submitted,
         scope: _scope,
         onScope: (i) => setState(() => _scope = i),
-        onSubmit: _submit,
-        onChanged: (v) {
-          if (v.isEmpty && _submitted.isNotEmpty) _clear();
-          setState(() {}); // 刷新右侧的清除按钮
-        },
+        onSubmit: submit,
         onSearch: _searchFor,
-        onClear: _clear,
+        onClear: controller.clear,
       );
     }
 
@@ -88,49 +71,52 @@ class _RichSearchPageState extends ConsumerState<RichSearchPage> {
         child: ListView(
           padding: EdgeInsets.fromLTRB(0, top + 6, 0, 120),
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children: [
-                  TapIcon(icon: Icons.arrow_back_ios_new_rounded, size: 20, label: s.back, onTap: () => context.pop()),
-                  Text(s.search, style: context.text.headlineMedium),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Space.page, 14, Space.page, 0),
-              child: TextField(
-                controller: _controller,
-                textInputAction: TextInputAction.search,
-                onSubmitted: _submit,
-                onChanged: (v) {
-                  if (v.isEmpty && _submitted.isNotEmpty) _clear();
-                  setState(() {}); // 刷新右侧的清除 / 语音按钮
-                },
-                style: context.text.bodyLarge,
-                decoration: InputDecoration(
-                  hintText: s.searchHint,
-                  hintStyle: context.text.bodyLarge?.copyWith(color: c.textTertiary),
-                  prefixIcon: Icon(Icons.search_rounded, color: c.textTertiary),
-                  suffixIcon: _controller.text.isEmpty
-                      // TODO: 语音搜索。
-                      ? Icon(Icons.mic_none_rounded, color: c.textSecondary)
-                      : TapIcon(
-                          icon: Icons.cancel_outlined, size: 20, label: s.clear, color: c.textTertiary, onTap: _clear),
-                  filled: true,
-                  fillColor: c.surface,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Radii.button),
-                    borderSide: BorderSide(color: c.divider),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Radii.button),
-                    borderSide: BorderSide(color: c.accent, width: 1.5),
-                  ),
+            if (!SearchInFrame.of(context)) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    TapIcon(
+                        icon: Icons.arrow_back_ios_new_rounded, size: 20, label: s.back, onTap: () => context.pop()),
+                    Text(s.search, style: context.text.headlineMedium),
+                  ],
                 ),
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Space.page, 14, Space.page, 0),
+                child: TextField(
+                  controller: controller,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: submit,
+                  style: context.text.bodyLarge,
+                  decoration: InputDecoration(
+                    hintText: s.searchHint,
+                    hintStyle: context.text.bodyLarge?.copyWith(color: c.textTertiary),
+                    prefixIcon: Icon(Icons.search_rounded, color: c.textTertiary),
+                    suffixIcon: controller.text.isEmpty
+                        // TODO: 语音搜索。
+                        ? Icon(Icons.mic_none_rounded, color: c.textSecondary)
+                        : TapIcon(
+                            icon: Icons.cancel_outlined,
+                            size: 20,
+                            label: s.clear,
+                            color: c.textTertiary,
+                            onTap: controller.clear),
+                    filled: true,
+                    fillColor: c.surface,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(Radii.button),
+                      borderSide: BorderSide(color: c.divider),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(Radii.button),
+                      borderSide: BorderSide(color: c.accent, width: 1.5),
+                    ),
+                  ),
+                ),
+              )
+            ],
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.page, 12, Space.page, 0),
               child: Row(
@@ -138,7 +124,7 @@ class _RichSearchPageState extends ConsumerState<RichSearchPage> {
                   for (var i = 0; i < 4; i++)
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
-                      child: GestureDetector(
+                      child: Clickable(
                         onTap: () => setState(() => _scope = i),
                         child: AnimatedContainer(
                           duration: Motion.state,
@@ -159,9 +145,9 @@ class _RichSearchPageState extends ConsumerState<RichSearchPage> {
                 ],
               ),
             ),
-            if (_submitted.isNotEmpty) ...[
+            if (submitted.isNotEmpty) ...[
               const SizedBox(height: 8),
-              SearchResults(query: _submitted, scope: SearchScope.values[_scope]),
+              SearchResults(query: submitted, scope: SearchScope.values[_scope]),
             ] else ...[
               if (recent.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -213,8 +199,7 @@ class _RichSearchPageState extends ConsumerState<RichSearchPage> {
                           for (final i in [row, row + 1]) ...[
                             if (i == row + 1) const SizedBox(width: 16),
                             Expanded(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
+                              child: Clickable(
                                 onTap: () => _searchFor(hot[i]),
                                 child: SizedBox(
                                   height: 46,
@@ -283,7 +268,7 @@ class _RecentChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          GestureDetector(
+          Clickable(
             onTap: onTap,
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -298,8 +283,7 @@ class _RecentChip extends StatelessWidget {
           Semantics(
             button: true,
             label: '$removeLabel $label',
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            child: Clickable(
               onTap: onRemove,
               child: SizedBox(width: 32, height: 40, child: Icon(Icons.close_rounded, size: 14, color: c.textTertiary)),
             ),

@@ -18,6 +18,18 @@ class FeedLoadStatus extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(feedLoadProvider)[showId];
+    // 读完了但一集都没有：导入的是文章订阅源。
+    final empty = !footer &&
+        !hasEpisodes &&
+        status == null &&
+        ref.watch(feedsProvider.select((f) => f[showId] != null && !f[showId]!.partial));
+    if (empty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.page, vertical: Space.xxl),
+        child: Text(ref.watch(stringsProvider).noAudioHint,
+            textAlign: TextAlign.center, style: context.text.bodyMedium?.copyWith(color: context.colors.textTertiary)),
+      );
+    }
     if (hasEpisodes != footer || status == null) return const SizedBox.shrink();
     final feed = footer ? ref.watch(feedsProvider.select((f) => f[showId])) : null;
     if (footer && !(feed?.partial ?? false)) return const SizedBox.shrink();

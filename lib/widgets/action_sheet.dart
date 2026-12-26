@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../platform.dart';
 import '../theme/block.dart';
 import '../theme/tokens.dart';
+import 'desktop_popup.dart';
 
 /// 菜单里的一项。
 class SheetAction {
@@ -26,7 +28,7 @@ class SheetAction {
   final bool selected;
 }
 
-/// 底部操作面板：各处「更多」、排序、睡眠定时共用。
+/// 操作面板：各处「更多」、排序、睡眠定时共用。手机上从底部弹出，电脑上是鼠标旁边的小菜单。
 /// [immersive] 用在丰富模式的深色播放页上，面板也用深色。
 Future<void> showActionSheet(
   BuildContext context, {
@@ -39,16 +41,7 @@ Future<void> showActionSheet(
   final fg = immersive ? kPlayerText : c.textPrimary;
   final muted = immersive ? const Color(0x99F4F4F5) : c.textTertiary;
   final accent = immersive ? (c.block ? BlockTone.sun.light : kPlayerAccent) : c.accent;
-  return showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    backgroundColor: bg,
-    barrierColor: immersive ? const Color(0x8C080A0C) : null,
-    isScrollControlled: true,
-    shape:
-        RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(c.block ? 40 : Radii.sheet))),
-    builder: (sheet) => SafeArea(
-      child: Padding(
+  Widget list(BuildContext sheet, {double height = 52, double side = Space.page}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: Space.m),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -56,7 +49,7 @@ Future<void> showActionSheet(
           children: [
             if (title != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(Space.page, Space.s, Space.page, Space.s),
+                padding: EdgeInsets.fromLTRB(side, Space.s, side, Space.s),
                 child: Text(title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -64,8 +57,8 @@ Future<void> showActionSheet(
               ),
             for (final a in actions)
               ListTile(
-                minTileHeight: 52,
-                contentPadding: const EdgeInsets.symmetric(horizontal: Space.page),
+                minTileHeight: height,
+                contentPadding: EdgeInsets.symmetric(horizontal: side),
                 leading: Icon(a.icon, color: a.destructive ? c.danger : fg),
                 title: Text(a.label,
                     style: context.text.bodyLarge?.copyWith(
@@ -80,7 +73,23 @@ Future<void> showActionSheet(
               ),
           ],
         ),
-      ),
-    ),
+      );
+  // 电脑上从鼠标点的地方弹小菜单，不用整屏变暗、再把鼠标挪到底下。
+  if (isDesktop) {
+    return showPointerMenu(
+      color: bg,
+      radius: c.block ? 28 : 18,
+      builder: (menu) => list(menu, height: 46, side: 20),
+    );
+  }
+  return showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    backgroundColor: bg,
+    barrierColor: immersive ? const Color(0x8C080A0C) : null,
+    isScrollControlled: true,
+    shape:
+        RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(c.block ? 40 : Radii.sheet))),
+    builder: (sheet) => SafeArea(child: list(sheet)),
   );
 }

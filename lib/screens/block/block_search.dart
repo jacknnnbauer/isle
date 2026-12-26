@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../state/library.dart';
+import '../../state/search_box.dart';
 import '../../state/settings.dart';
 import '../../theme/block.dart';
 import '../../theme/tokens.dart';
@@ -21,7 +22,6 @@ class BlockSearchView extends ConsumerWidget {
     required this.scope,
     required this.onScope,
     required this.onSubmit,
-    required this.onChanged,
     required this.onSearch,
     required this.onClear,
   });
@@ -33,7 +33,6 @@ class BlockSearchView extends ConsumerWidget {
   final int scope;
   final ValueChanged<int> onScope;
   final ValueChanged<String> onSubmit;
-  final ValueChanged<String> onChanged;
   final ValueChanged<String> onSearch;
   final VoidCallback onClear;
 
@@ -52,45 +51,47 @@ class BlockSearchView extends ConsumerWidget {
         child: ListView(
           padding: EdgeInsets.fromLTRB(0, top + 6, 0, 120),
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children: [
-                  TapIcon(icon: Icons.arrow_back_ios_new_rounded, size: 20, label: s.back, onTap: () => context.pop()),
-                  Text(s.search, style: blockText(32, color: c.textPrimary)),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: TextField(
-                controller: controller,
-                textInputAction: TextInputAction.search,
-                onSubmitted: onSubmit,
-                onChanged: onChanged,
-                style: input,
-                cursorColor: c.textPrimary,
-                decoration: InputDecoration(
-                  hintText: s.searchHint,
-                  hintStyle: input?.copyWith(color: c.textTertiary),
-                  prefixIcon: Padding(
-                    padding: const EdgeInsets.only(left: 18, right: 10),
-                    child: Icon(Icons.search_rounded, size: 26, color: c.textPrimary),
-                  ),
-                  suffixIcon: controller.text.isEmpty
-                      ? null
-                      : Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: TapIcon(icon: Icons.close_rounded, size: 22, label: s.clear, onTap: onClear),
-                        ),
-                  filled: true,
-                  fillColor: c.surface,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 18),
-                  enabledBorder: border(BorderSide.none),
-                  focusedBorder: border(BorderSide(color: c.textPrimary, width: 2.5)),
+            if (!SearchInFrame.of(context)) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    TapIcon(
+                        icon: Icons.arrow_back_ios_new_rounded, size: 20, label: s.back, onTap: () => context.pop()),
+                    Text(s.search, style: blockText(32, color: c.textPrimary)),
+                  ],
                 ),
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: TextField(
+                  controller: controller,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: onSubmit,
+                  style: input,
+                  cursorColor: c.textPrimary,
+                  decoration: InputDecoration(
+                    hintText: s.searchHint,
+                    hintStyle: input?.copyWith(color: c.textTertiary),
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.only(left: 18, right: 10),
+                      child: Icon(Icons.search_rounded, size: 26, color: c.textPrimary),
+                    ),
+                    suffixIcon: controller.text.isEmpty
+                        ? null
+                        : Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: TapIcon(icon: Icons.close_rounded, size: 22, label: s.clear, onTap: onClear),
+                          ),
+                    filled: true,
+                    fillColor: c.surface,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 18),
+                    enabledBorder: border(BorderSide.none),
+                    focusedBorder: border(BorderSide(color: c.textPrimary, width: 2.5)),
+                  ),
+                ),
+              ),
+            ],
             if (submitted.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(Space.page, 12, Space.page, 4),
@@ -154,8 +155,7 @@ class _Recent extends ConsumerWidget {
                       children: [
                         Semantics(
                           button: true,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
+                          child: Clickable(
                             onTap: () => onSearch(q),
                             child: Container(
                               height: Space.minTap,
@@ -168,8 +168,7 @@ class _Recent extends ConsumerWidget {
                         Semantics(
                           button: true,
                           label: '${s.remove} $q',
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
+                          child: Clickable(
                             onTap: () => ref.read(recentSearchesProvider.notifier).remove(q),
                             child: SizedBox(
                               width: 38,
@@ -204,8 +203,8 @@ class _HotTerms extends StatelessWidget {
     final rest = terms.skip(3).take(4).toList();
     Widget small(int i) => Semantics(
           button: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          child: Clickable(
+            hover: Hover.row,
             onTap: () => onSearch(rest[i]),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 46),
@@ -236,7 +235,8 @@ class _HotTerms extends StatelessWidget {
                   Expanded(
                     child: Semantics(
                       button: true,
-                      child: GestureDetector(
+                      child: Clickable(
+                        hover: Hover.lift,
                         onTap: () => onSearch(terms[i]),
                         child: Container(
                           constraints: const BoxConstraints(minHeight: 116),

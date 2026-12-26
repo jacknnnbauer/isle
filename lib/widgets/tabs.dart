@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/tokens.dart';
+import 'common.dart';
 
 /// 节目页的 单集 / 关于 / 相似节目：等宽三栏，强调色下划线带一点回弹滑到选中项，文字颜色渐变，切换时轻震。
 class ShowTabs extends StatelessWidget {
@@ -29,8 +30,7 @@ class ShowTabs extends StatelessWidget {
                     child: Semantics(
                       button: true,
                       selected: i == index,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
+                      child: Clickable(
                         onTap: () {
                           if (i == index) return;
                           HapticFeedback.selectionClick();
@@ -119,8 +119,7 @@ class MiniSegment extends StatelessWidget {
             Semantics(
               button: true,
               selected: i == index,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              child: Clickable(
                 onTap: () {
                   if (i == index) return;
                   HapticFeedback.selectionClick();

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../platform.dart';
 import '../state/settings.dart';
 import '../theme/block.dart';
 import '../theme/tokens.dart';
 import 'block_shapes.dart';
+import 'common.dart';
 
 /// 话题卡片的配色（底色, 文字色），与 [SX.categories] 去掉「全部」后的 6 个话题一一对应。
 const topicPalette = [
@@ -27,7 +29,7 @@ class TopicGrid extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     if (context.colors.block) return _blocks(context, s);
     return GridView.count(
-      crossAxisCount: 2,
+      crossAxisCount: isWide(context) ? 3 : 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: Space.page),
@@ -38,7 +40,8 @@ class TopicGrid extends ConsumerWidget {
         for (var i = 0; i < topicPalette.length; i++)
           Semantics(
             button: true,
-            child: GestureDetector(
+            child: Clickable(
+              hover: Hover.lift,
               onTap: () => onTap(i),
               child: Container(
                 padding: const EdgeInsets.all(16),
@@ -89,7 +92,7 @@ class TopicGrid extends ConsumerWidget {
       (BlockTone.sun, 12, 0.06),
     ];
     return GridView.count(
-      crossAxisCount: 2,
+      crossAxisCount: isWide(context) ? 3 : 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -100,7 +103,8 @@ class TopicGrid extends ConsumerWidget {
         for (final (i, (tone, petals, depth)) in looks.indexed)
           Semantics(
             button: true,
-            child: GestureDetector(
+            child: Clickable(
+              hover: Hover.lift,
               onTap: () => onTap(i),
               child: Container(
                 clipBehavior: Clip.antiAlias,

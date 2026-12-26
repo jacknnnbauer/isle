@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/sample_data.dart';
+import '../platform.dart';
 import '../state/player.dart';
 import '../state/settings.dart';
 import '../theme/tokens.dart';
@@ -22,7 +23,8 @@ class NowPlayingOrb extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final c = context.colors;
     final ep = np.episode;
-    if (ep == null) return const SizedBox.shrink();
+    // 电脑版的外框一直显示正在播放，不再放播放圈。
+    if (ep == null || isDesktop) return const SizedBox.shrink();
 
     final ringColor = simple ? c.textPrimary : (c.block ? c.glassActive : c.accent);
     final icon = np.playing ? Icons.pause_rounded : Icons.play_arrow_rounded;

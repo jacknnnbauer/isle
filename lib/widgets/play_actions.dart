@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../data/models.dart';
 import '../state/feeds.dart';
@@ -10,6 +9,7 @@ import '../state/settings.dart';
 import '../theme/block.dart';
 import '../theme/tokens.dart';
 import 'feed_actions.dart';
+import 'common.dart';
 
 /// 播一组单集：第一集马上播放并展开播放页，其余按顺序放进待播（排在已有待播前面）。
 void playEpisodes(BuildContext context, WidgetRef ref, List<Episode> episodes) {
@@ -20,7 +20,7 @@ void playEpisodes(BuildContext context, WidgetRef ref, List<Episode> episodes) {
   if (playable.isEmpty) return;
   ref.read(queueProvider.notifier).putFirst([for (final e in playable.skip(1)) e.id]);
   ref.read(playerProvider.notifier).play(playable.first);
-  context.push('/player');
+  openPlayer(context);
 }
 
 /// 收听合集：每个节目取最新一集，依次播放。还没读过 RSS 的节目先读（并行，盖一层进度提示），
@@ -77,7 +77,7 @@ class PlayCircleButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
+      child: Clickable(
         onTap: onTap,
         child: Container(
           width: Space.minTap,

@@ -330,7 +330,7 @@ class _ResultTileState extends ConsumerState<_ResultTile> {
               button: true,
               toggled: subscribed,
               label: subscribed ? s.subscribed : s.subscribe,
-              child: GestureDetector(
+              child: Clickable(
                 onTap: _busy ? null : _toggleSubscribe,
                 child: simple
                     ? _pill(context, subscribed)

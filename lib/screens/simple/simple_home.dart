@@ -53,7 +53,7 @@ class SimpleHomePage extends ConsumerWidget {
                             textAlign: TextAlign.center,
                             style: context.text.bodyMedium?.copyWith(color: c.textSecondary)),
                         const SizedBox(height: 28),
-                        GestureDetector(
+                        Clickable(
                           onTap: () => context.push('/search'),
                           child: Container(
                             height: 50,

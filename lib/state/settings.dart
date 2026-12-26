@@ -15,6 +15,9 @@ enum UiMode { rich, simple }
 /// 丰富模式的外观：色块（2026-12 起默认）或原来的经典样式。
 enum AppLook { block, classic }
 
+/// 电脑版的窗口布局：三栏、顶栏加长波浪、一屏色块。
+enum DesktopLayout { columns, topBar, board }
+
 /// 没存过外观时用哪个。自动测试里设为经典。
 AppLook defaultAppLook = AppLook.block;
 
@@ -34,6 +37,7 @@ class Settings {
     this.onboarded = false,
     this.skipIntroSeconds = 0,
     this.autoDownload = true,
+    this.desktopLayout = DesktopLayout.columns,
   });
 
   final UiMode uiMode;
@@ -58,6 +62,9 @@ class Settings {
   /// 订阅的节目有新单集时自动下载（只在 Wi‑Fi 下，每个节目保留 3 集）。
   final bool autoDownload;
 
+  /// 只在电脑版用。
+  final DesktopLayout desktopLayout;
+
   bool get isSimple => uiMode == UiMode.simple;
 
   /// 当前显示的是不是色块外观（简洁模式没有色块）。
@@ -77,6 +84,7 @@ class Settings {
     bool? onboarded,
     int? skipIntroSeconds,
     bool? autoDownload,
+    DesktopLayout? desktopLayout,
   }) {
     return Settings(
       uiMode: uiMode ?? this.uiMode,
@@ -92,6 +100,7 @@ class Settings {
       onboarded: onboarded ?? this.onboarded,
       skipIntroSeconds: skipIntroSeconds ?? this.skipIntroSeconds,
       autoDownload: autoDownload ?? this.autoDownload,
+      desktopLayout: desktopLayout ?? this.desktopLayout,
     );
   }
 
@@ -108,6 +117,7 @@ class Settings {
         'onboarded': onboarded,
         'skipIntroSeconds': skipIntroSeconds,
         'autoDownload': autoDownload,
+        'desktopLayout': desktopLayout.name,
       };
 
   /// 读不到或字段缺失时用默认值，兼容以后新增字段。
@@ -127,6 +137,7 @@ class Settings {
       onboarded: pick('onboarded', d.onboarded),
       skipIntroSeconds: pick('skipIntroSeconds', d.skipIntroSeconds),
       autoDownload: pick('autoDownload', d.autoDownload),
+      desktopLayout: DesktopLayout.values.asNameMap()[j['desktopLayout']] ?? d.desktopLayout,
     );
   }
 }
@@ -151,6 +162,7 @@ class SettingsNotifier extends Notifier<Settings> {
 
   void setUiMode(UiMode m) => state = state.copyWith(uiMode: m);
   void setLook(AppLook l) => state = state.copyWith(look: l);
+  void setDesktopLayout(DesktopLayout l) => state = state.copyWith(desktopLayout: l);
   void setThemeMode(ThemeMode m) => state = state.copyWith(themeMode: m);
   void setLocale(Locale l) => state = state.copyWith(locale: l);
   void setPro(bool v) => state = state.copyWith(isPro: v);

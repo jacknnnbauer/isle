@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../data/models.dart';
 import '../state/library.dart';
@@ -66,8 +65,7 @@ class EpisodeRow extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           // 标题和简介点了进单集详情。
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          Clickable(
             onTap: () => openEpisode(context, e.id),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,10 +88,10 @@ class EpisodeRow extends ConsumerWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              GestureDetector(
+              Clickable(
                 onTap: () {
                   ref.read(playerProvider.notifier).play(e);
-                  context.push('/player');
+                  openPlayer(context);
                 },
                 child: Container(
                   height: 36,
@@ -166,8 +164,7 @@ class SimpleEpisodeRow extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            child: Clickable(
               onTap: onOpen ?? () => openEpisode(context, e.id),
               // 简洁模式不放「更多」按钮，长按出同一个菜单。带节目名的（首页）才需要「查看节目」。
               onLongPress: () => showEpisodeActions(context, ref, e, includeGoToShow: showName != null),
@@ -197,10 +194,10 @@ class SimpleEpisodeRow extends ConsumerWidget {
           Semantics(
             button: true,
             label: s.play,
-            child: GestureDetector(
+            child: Clickable(
               onTap: () {
                 ref.read(playerProvider.notifier).play(e);
-                context.push('/player');
+                openPlayer(context);
               },
               child: Container(
                 width: 44,

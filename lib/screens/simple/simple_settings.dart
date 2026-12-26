@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../platform.dart';
 import '../../state/settings.dart';
 import '../../sync/sync_service.dart';
 import '../../theme/tokens.dart';
@@ -36,6 +37,12 @@ class SimpleSettingsPage extends ConsumerWidget {
         s.themes[themeIndex],
         () => ctrl.setThemeMode([ThemeMode.light, ThemeMode.dark, ThemeMode.system][(themeIndex + 1) % 3])
       ),
+      if (isDesktop)
+        (
+          s.desktopLayout,
+          [s.layoutColumns, s.layoutTopBar, s.layoutBoard][st.desktopLayout.index],
+          () => ctrl.setDesktopLayout(DesktopLayout.values[(st.desktopLayout.index + 1) % 3])
+        ),
       (s.defaultSpeed, speedLabel(st.defaultSpeed), ctrl.cycleDefaultSpeed),
       (s.autoplay, st.autoplay ? s.on : s.off, () => ctrl.setAutoplay(!st.autoplay)),
       (s.autoDownloadShort, st.autoDownload ? s.wifiOnly : s.offLong, () => ctrl.setAutoDownload(!st.autoDownload)),
@@ -75,7 +82,7 @@ class SimpleSettingsPage extends ConsumerWidget {
                 children: [
                   for (final (i, label) in [s.simpleShort, s.richShort].indexed)
                     Expanded(
-                      child: GestureDetector(
+                      child: Clickable(
                         onTap: () => ctrl.setUiMode(i == 0 ? UiMode.simple : UiMode.rich),
                         child: Container(
                           height: 44,
@@ -94,8 +101,7 @@ class SimpleSettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
             for (final r in rows)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              Clickable(
                 // 点一下切换：轻震 + 数值跳动。
                 onTap: withTick(r.$3),
                 child: Container(
@@ -111,8 +117,7 @@ class SimpleSettingsPage extends ConsumerWidget {
               ),
             const SizedBox(height: Space.section),
             for (final l in links)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              Clickable(
                 onTap: l.$2,
                 child: Container(
                   height: 56,

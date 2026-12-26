@@ -6,6 +6,7 @@ import '../sync/backend.dart';
 import '../sync/sync_service.dart';
 import '../theme/tokens.dart';
 import 'feed_actions.dart';
+import 'desktop_popup.dart';
 
 /// 资料卡 / 设置里「登录同步」的入口：未登录弹出登录面板，已登录确认后退出。
 Future<void> onAccountTap(BuildContext context, WidgetRef ref) async {
@@ -36,7 +37,7 @@ String syncStatusText(S s, SyncState sync) => switch (sync.status) {
 Future<void> showSignInSheet(BuildContext context, WidgetRef ref) {
   final c = context.colors;
   return showModalBottomSheet<void>(
-    context: context,
+    context: popupContext(context),
     useRootNavigator: true,
     backgroundColor: c.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),

@@ -82,7 +82,7 @@ class _RichHomePageState extends ConsumerState<RichHomePage> {
                   Semantics(
                     button: true,
                     label: s.search,
-                    child: GestureDetector(
+                    child: Clickable(
                       onTap: () => context.push('/search'),
                       child: Container(
                         width: 44,
@@ -134,7 +134,7 @@ class _RichHomePageState extends ConsumerState<RichHomePage> {
                   separatorBuilder: (_, __) => const SizedBox(width: 14),
                   itemBuilder: (_, i) {
                     final show = d.recommended[i];
-                    return GestureDetector(
+                    return Clickable(
                       onTap: () => openAnyShow(context, ref, show),
                       child: SizedBox(
                         width: 148,
@@ -193,7 +193,7 @@ class _CategoryChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return GestureDetector(
+    return Clickable(
       onTap: onTap,
       child: AnimatedContainer(
         duration: Motion.state,
@@ -235,8 +235,7 @@ class _ContinueCard extends ConsumerWidget {
         children: [
           // 封面和标题点了进单集详情；右边的圆键直接播放。
           Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            child: Clickable(
               onTap: () => openEpisode(context, ep.id),
               child: Row(
                 children: [
@@ -285,10 +284,10 @@ class _ContinueCard extends ConsumerWidget {
           Semantics(
             button: true,
             label: s.play,
-            child: GestureDetector(
+            child: Clickable(
               onTap: () {
                 if (!np.playing) ref.read(playerProvider.notifier).toggle();
-                context.push('/player');
+                openPlayer(context);
               },
               child: Container(
                 width: 48,
@@ -315,8 +314,7 @@ class _EditorsPick extends ConsumerWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = dark ? const Color(0xFF1F1B18) : const Color(0xFFEFEAE2);
     // 整张卡片点了进合集页；「收听合集」按钮直接开始播放。
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return Clickable(
       onTap: () => context.push('/collection'),
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),

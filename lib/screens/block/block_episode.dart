@@ -16,6 +16,7 @@ import '../../widgets/common.dart';
 import '../../widgets/cover.dart';
 import '../../widgets/download_button.dart';
 import '../../widgets/item_actions.dart';
+import '../../widgets/show_notes.dart';
 
 /// 「色块」外观的单集页：标题是主角，下面一条通栏播放键；有章节的可以点着听，最后是完整简介。
 class BlockEpisodePage extends ConsumerWidget {
@@ -25,7 +26,6 @@ class BlockEpisodePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
-    final c = context.colors;
     final e = ref.watch(episodesProvider).where((x) => x.id == episodeId).firstOrNull;
     // 取消订阅后单集可能已不在列表里：只留返回。
     if (e == null) {
@@ -98,8 +98,7 @@ class BlockEpisodePage extends ConsumerWidget {
         children: [
           Text(e.fullTitle, style: blockText(heroTitleSize(e.fullTitle).clamp(24, 36), color: tone.on, height: 1.18)),
           const SizedBox(height: 16),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          Clickable(
             onTap: () => openShow(context, show.id),
             child: Row(
               children: [
@@ -168,11 +167,7 @@ class BlockEpisodePage extends ConsumerWidget {
         SectionHeader(title: s.showNotes),
         Padding(
           padding: const EdgeInsets.fromLTRB(Space.page, 8, Space.page, 0),
-          child: SelectableText(
-            e.summary.isEmpty ? s.noShowNotes : e.summary,
-            style: context.text.bodyLarge
-                ?.copyWith(color: e.summary.isEmpty ? c.textTertiary : c.textSecondary, height: 1.7),
-          ),
+          child: ShowNotes(episode: e, active: tone.of(context), onActive: tone.on),
         ),
       ],
     );
@@ -193,8 +188,7 @@ class _ChapterRow extends StatelessWidget {
     return Semantics(
       button: true,
       selected: active,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: Clickable(
         onTap: withTick(onTap),
         child: AnimatedContainer(
           duration: Motion.state,

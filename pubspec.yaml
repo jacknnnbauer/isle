@@ -1,7 +1,7 @@
 name: podcast_app
 description: 声屿 Isle，不用注册、打开就能听的播客应用。
 publish_to: "none"
-version: 0.4.1+27
+version: 0.5.0+28
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -16,6 +16,7 @@ dependencies:
   firebase_core: ^4.15.0
   flutter:
     sdk: flutter
+  flutter_cache_manager: ^3.4.1
   flutter_localizations:
     sdk: flutter
   flutter_riverpod: ^2.5.1
@@ -25,6 +26,8 @@ dependencies:
   http: ^1.6.0
   intl: any
   just_audio: ^0.10.6
+  just_audio_media_kit: ^2.1.0
+  media_kit_libs_windows_audio: ^1.0.9
   path_provider: ^2.1.6
   share_plus: ^13.3.1
   shared_preferences: ^2.5.5

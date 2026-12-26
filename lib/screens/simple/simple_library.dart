@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../data/sample_data.dart';
 import '../../state/feeds.dart';
@@ -45,7 +44,9 @@ class _SimpleLibraryPageState extends ConsumerState<SimpleLibraryPage> {
             _Line(
               leading: Cover(show: show, size: 40, radius: 10),
               title: show.title,
-              trailing: unplayed(show.id) > 0 ? s.unplayed(unplayed(show.id)) : s.allListened,
+              trailing: unplayed(show.id) > 0
+                  ? s.unplayed(unplayed(show.id))
+                  : (all.any((e) => e.showId == show.id) ? s.allListened : s.noAudio),
               trailingMuted: unplayed(show.id) == 0,
               chevron: true,
               onTap: () => openShow(context, show.id),
@@ -59,7 +60,7 @@ class _SimpleLibraryPageState extends ConsumerState<SimpleLibraryPage> {
               onTap: () => openEpisode(context, e.id),
               onPlay: () {
                 ref.read(playerProvider.notifier).play(e);
-                context.push('/player');
+                openPlayer(context);
               },
             ),
           if (downloads.isNotEmpty)
@@ -80,7 +81,7 @@ class _SimpleLibraryPageState extends ConsumerState<SimpleLibraryPage> {
               onTap: () => openEpisode(context, e.id),
               onPlay: () {
                 ref.read(playerProvider.notifier).play(e);
-                context.push('/player');
+                openPlayer(context);
               },
             ),
         ],
@@ -99,7 +100,7 @@ class _SimpleLibraryPageState extends ConsumerState<SimpleLibraryPage> {
                 for (var i = 0; i < tabs.length; i++)
                   Padding(
                     padding: const EdgeInsets.only(right: 24),
-                    child: GestureDetector(
+                    child: Clickable(
                       onTap: () => setState(() => _tab = i),
                       child: SizedBox(
                         height: 44,
@@ -157,8 +158,7 @@ class _Line extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return Clickable(
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 64),
@@ -199,7 +199,7 @@ class _Line extends StatelessWidget {
               Semantics(
                 button: true,
                 label: AppLocalizations.of(context).play,
-                child: GestureDetector(
+                child: Clickable(
                   onTap: onPlay,
                   child: Container(
                     width: 44,

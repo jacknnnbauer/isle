@@ -14,11 +14,13 @@ import '../data/models.dart';
 import '../data/remote.dart';
 import '../data/rss.dart';
 import '../data/sample_data.dart';
+import '../platform.dart';
 import '../state/feeds.dart';
 import '../state/library.dart';
 import '../state/settings.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
+import 'desktop_popup.dart';
 
 /// 把异常翻成给用户看的一句话。
 String feedErrorText(S s, Object e) => switch (e) {
@@ -38,9 +40,9 @@ void showToast(BuildContext context, String message) {
 
 /// 读取期间盖一层不可关闭的进度提示；[label] 可以随进度更新。
 Future<T> withProgress<T>(BuildContext context, ValueListenable<String> label, Future<T> Function() task) async {
-  final nav = Navigator.of(context, rootNavigator: true);
+  final nav = Navigator.of(popupContext(context), rootNavigator: true);
   showDialog<void>(
-    context: context,
+    context: popupContext(context),
     barrierDismissible: false,
     useRootNavigator: true,
     builder: (ctx) => PopScope(
@@ -161,7 +163,7 @@ Future<void> showAddFeedDialog(BuildContext context, WidgetRef ref) async {
   final c = context.colors;
   final controller = TextEditingController();
   final url = await showDialog<String>(
-    context: context,
+    context: popupContext(context),
     builder: (ctx) => AlertDialog(
       backgroundColor: c.surface,
       title: Text(s.addByRssLink, style: ctx.text.titleMedium),
@@ -208,19 +210,30 @@ Future<void> importOpml(BuildContext context, WidgetRef ref) async {
     return;
   }
   if (!context.mounted) return;
+  // 进度放在底部的提示条里，不盖住界面：有的网站要等十几秒，期间照常浏览、收听，读到的节目陆续出现。
+  final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
   final label = ValueNotifier(s.importing(0, 0));
-  try {
-    final r = await withProgress(
-      context,
-      label,
-      () => ref.read(feedsProvider.notifier).importOpml(xml, onProgress: (d, t) => label.value = s.importing(d, t)),
-    );
-    if (context.mounted) showToast(context, s.importResult(r.ok, r.failed));
-  } on FeedFormatException {
-    if (context.mounted) showToast(context, s.errorNotOpml);
-  } finally {
+  final bar = messenger.showSnackBar(SnackBar(
+    content: ValueListenableBuilder(valueListenable: label, builder: (_, text, __) => Text(text)),
+    behavior: SnackBarBehavior.floating,
+    duration: const Duration(hours: 1),
+  ));
+  var open = true;
+  unawaited(bar.closed.then((_) {
+    open = false;
     label.dispose();
+  }));
+  String result;
+  try {
+    final r = await ref.read(feedsProvider.notifier).importOpml(xml, onProgress: (d, t) {
+      if (open) label.value = s.importing(d, t);
+    });
+    result = s.importResult(r.ok, r.failed);
+  } on FeedFormatException {
+    result = s.errorNotOpml;
   }
+  if (open) bar.close();
+  messenger.showSnackBar(SnackBar(content: Text(result), behavior: SnackBarBehavior.floating));
 }
 
 /// 导出已订阅的 RSS 节目为 OPML，交给系统分享（存到文件、发给自己等）。
@@ -254,13 +267,7 @@ Future<void> showFeedSheet(BuildContext context, WidgetRef ref, {bool includeAdd
           run();
         },
       );
-  return showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    backgroundColor: c.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
-    builder: (sheet) => SafeArea(
-      child: Padding(
+  Widget menu(BuildContext sheet) => Padding(
         padding: const EdgeInsets.symmetric(vertical: Space.m),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -272,7 +279,13 @@ Future<void> showFeedSheet(BuildContext context, WidgetRef ref, {bool includeAdd
               item(sheet, Icons.ios_share_rounded, s.exportOpml, s.exportOpmlSub, () => exportOpml(context, ref)),
           ],
         ),
-      ),
-    ),
+      );
+  if (isDesktop) return showPointerMenu(builder: menu, color: c.surface, radius: 22);
+  return showModalBottomSheet<void>(
+    context: popupContext(context),
+    useRootNavigator: true,
+    backgroundColor: c.surface,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet))),
+    builder: (sheet) => SafeArea(child: menu(sheet)),
   );
 }
