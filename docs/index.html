@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>声屿 Isle</title>
-<meta name="description" content="声屿：不用注册、打开就能听的安卓播客应用。选几个话题，首页就有节目；订阅、下载和收听进度都存在你自己的手机里。">
+<meta name="description" content="声屿：不用注册、打开就能听的播客应用，有安卓版和 Windows 版。选几个话题，首页就有节目；订阅、下载和收听进度都存在你自己的设备里。">
 <meta property="og:title" content="声屿 Isle">
 <meta property="og:image" content="https://jacknnnbauer.github.io/isle/assets/share.png">
 <meta property="og:url" content="https://jacknnnbauer.github.io/isle/">
-<meta property="og:description" content="不用注册，打开就听。色彩鲜明的安卓播客应用。">
+<meta property="og:description" content="不用注册，打开就听。色彩鲜明的播客应用，有安卓版和 Windows 版。">
 <link rel="icon" href="assets/icon.webp">
 <style>
 @font-face{font-family:Bricolage;src:url(assets/latin.woff2) format("woff2");font-weight:800;font-display:swap}
@@ -152,6 +152,7 @@ h1{font-size:clamp(50px,7.6vw,108px)}
 .get>svg{position:absolute;width:min(46vw,540px);right:-8vw;top:-9vw;fill:var(--sun)}
 .get .wrap{position:relative}
 .get .cta{--btn:var(--ink);--bi:#fff;min-height:72px;padding:0 38px;border-radius:36px;font-size:20px;margin-top:32px}
+.get .cta+.cta{margin-left:12px}
 .get .cta:hover{border-radius:18px}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;margin-top:64px;padding-left:1.2em;font-weight:700}
 .steps li::marker{font-family:Bricolage}
@@ -182,6 +183,8 @@ footer span{margin-right:auto}
  .steps{grid-template-columns:minmax(0,1fr);gap:20px}
  .pages{grid-template-columns:repeat(8,150px);overflow-x:auto;margin-inline:-20px;padding-inline:20px;scrollbar-width:none}
  .cta{flex:1 1 auto;justify-content:center}
+ .get .cta{display:flex}
+ .get .cta+.cta{margin:12px 0 0}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
@@ -196,9 +199,9 @@ footer span{margin-right:auto}
  <div class="wrap stage">
   <div>
    <h1>不用注册，<br>打开就听。</h1>
-   <p>声屿是一款安卓播客应用。选几个感兴趣的话题，首页就有节目；订阅、下载和收听进度，都存在你自己的手机里。</p>
-   <div class="acts"><a class="cta" href="#get">下载安卓版</a></div>
-   <p>0.4.1 · 免费 · 24.7 MB</p>
+   <p>声屿是一款播客应用，手机和电脑都能用。选几个感兴趣的话题，首页就有节目；订阅、下载和收听进度，都存在你自己的设备里。</p>
+   <div class="acts"><a class="cta" href="#get">下载声屿</a></div>
+   <p>0.5.0 · 免费 · 安卓 / Windows</p>
    <div class="shows" id="shows" role="group" aria-label="换一档节目"></div>
   </div>
   <div class="player" id="player">
@@ -273,11 +276,12 @@ footer span{margin-right:auto}
  <svg viewBox="0 0 100 100" aria-hidden="true"><path data-f="12,.06"/></svg>
  <div class="wrap">
   <h2>装上，<br>今晚就能听</h2>
-  <a class="cta" id="apk" href="https://github.com/jacknnnbauer/isle/releases/latest/download/Isle.apk">下载 声屿 0.4.1</a>
-  <p class="note">安卓 7.0 及以上，64 位手机 · 24.7 MB · iPhone 版还没有发布</p>
+  <a class="cta" id="apk" href="https://github.com/jacknnnbauer/isle/releases/latest/download/Isle.apk">下载安卓版</a>
+  <a class="cta" id="exe" href="https://github.com/jacknnnbauer/isle/releases/latest/download/Isle-Setup.exe">下载 Windows 版</a>
+  <p class="note">0.5.0 · 安卓 7.0 及以上，64 位手机，25.1 MB · Windows 10 及以上，64 位，17.4 MB · iPhone 版还没有发布</p>
   <ol class="steps">
-   <li>下载安装包<span>用手机浏览器打开这一页，点上面的按钮。</span></li>
-   <li>允许安装<span>声屿没有上架应用商店，系统会提示「来源未知」，选择继续安装。</span></li>
+   <li>下载安装包<span>手机上点「下载安卓版」，电脑上点「下载 Windows 版」。</span></li>
+   <li>允许安装<span>声屿没有上架应用商店。手机提示「来源未知」时，选择继续安装；电脑弹出蓝色提示时，点「更多信息」，再点「仍要运行」。</span></li>
    <li>选话题，开始听<span>不用填手机号，也不用登录。</span></li>
   </ol>
  </div>
@@ -288,13 +292,13 @@ footer span{margin-right:auto}
  <div>
   <details open><summary>要花钱吗？有广告吗？</summary><p>免费，声屿自己不放广告。节目里主播口播的广告属于节目内容，不归声屿管。</p></details>
   <details><summary>节目从哪里来？</summary><p>推荐、榜单和搜索用的是 Apple 播客的公开目录，音频直接从每档节目自己的地址播放。搜不到的节目，可以粘贴它的 RSS 链接来订阅。</p></details>
-  <details><summary>我的收听记录会上传吗？</summary><p>不会。订阅、进度和收听记录都只存在手机上。换手机时，先导出 OPML，订阅就能带过去；收听进度暂时带不走。</p></details>
-  <details><summary>更新后订阅还在吗？</summary><p>在。直接覆盖安装新版本就行，不要先卸载。</p></details>
+  <details><summary>我的收听记录会上传吗？</summary><p>不会。订阅、进度和收听记录都只存在你的设备上，手机和电脑之间不会同步。换设备时，先导出 OPML，订阅就能带过去；收听进度暂时带不走。</p></details>
+  <details><summary>更新后订阅还在吗？</summary><p>在。先退出声屿，再直接覆盖安装新版本就行，不要先卸载。</p></details>
  </div>
 </section>
 </main>
 
-<footer><div class="wrap"><span>声屿 Isle 0.4.1</span><a href="https://github.com/jacknnnbauer/isle">源代码</a><a href="https://github.com/jacknnnbauer/isle/issues">反馈问题</a><a href="#hero">回到顶部</a></div></footer>
+<footer><div class="wrap"><span>声屿 Isle 0.5.0</span><a href="https://github.com/jacknnnbauer/isle">源代码</a><a href="https://github.com/jacknnnbauer/isle/issues">反馈问题</a><a href="#hero">回到顶部</a></div></footer>
 
 <script>
 {
