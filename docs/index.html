@@ -9,6 +9,8 @@
 <meta property="og:image" content="https://jacknnnbauer.github.io/isle/assets/share.png">
 <meta property="og:url" content="https://jacknnnbauer.github.io/isle/">
 <meta property="og:description" content="不用注册，打开就听。色彩鲜明的播客应用，有安卓版和 Windows 版。">
+<meta name="theme-color" content="#2B45FF">
+<link rel="canonical" href="https://jacknnnbauer.github.io/isle/">
 <link rel="icon" href="assets/icon.webp">
 <style>
 @font-face{font-family:Bricolage;src:url(assets/latin.woff2) format("woff2");font-weight:800;font-display:swap}
@@ -48,6 +50,7 @@ h1{font-size:clamp(50px,7.6vw,108px)}
 .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
 .cta{display:inline-flex;align-items:center;min-height:60px;padding:0 30px;border-radius:30px;background:var(--btn);color:var(--bi);font-weight:700;font-size:18px;text-decoration:none;transition:border-radius .4s var(--spring),background-color .5s}
 .cta:hover{border-radius:16px}
+.other{align-self:center;padding:12px 14px;font-weight:700;text-underline-offset:6px}
 .acts+p{font-size:14px;margin-top:16px}
 .shows{display:flex;flex-wrap:wrap;gap:8px;margin-top:clamp(32px,4vw,56px)}
 .shows button{min-height:46px;padding:0 18px;border-radius:23px;background:color-mix(in srgb,var(--on) 13%,transparent);font-weight:700;font-size:15px;transition:border-radius .4s var(--spring),background-color .3s}
@@ -142,6 +145,46 @@ h1{font-size:clamp(50px,7.6vw,108px)}
 .pages.go div{animation:pop .6s var(--spring) both;animation-delay:calc(var(--i)*70ms)}
 @keyframes pop{from{transform:translateY(46px) rotate(-7deg) scale(.8)}}
 
+/* 页面一览 */
+.shots{display:flex;gap:clamp(18px,2.4vw,32px);margin-top:48px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding-inline:max(20px,(100vw - 1200px)/2);scroll-padding-inline:max(20px,(100vw - 1200px)/2)}
+.shots::-webkit-scrollbar{display:none}
+.shots figure{flex:0 0 clamp(224px,22vw,276px);scroll-snap-align:start}
+.shots .phone{padding:8px;border-radius:42px}.shots .phone img{border-radius:34px}
+.shots figcaption{margin-top:20px;font-size:16px;line-height:1.65;color:var(--sub)}
+.shots b{display:block;color:var(--fg);font-size:20px}
+
+/* 电脑版：一张桌面，窗口能换布局，也能收成小窗 */
+.desk{background:var(--sun)}
+.desk .head{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px clamp(36px,7vw,100px);align-items:end}
+.desk .seg button{background:rgba(23,19,15,.1)}
+.desk .seg [aria-pressed=true]{background:var(--ink);color:#fff}
+.desk .seg .shrink{margin-left:auto;background:var(--blue);color:#fff}
+.desk .seg .shrink[aria-pressed=true]{background:var(--blue)}
+.table{position:relative;margin-top:24px;aspect-ratio:1280/830;border-radius:clamp(18px,2.6vw,36px);background:var(--ink);overflow:hidden}
+.win{position:absolute;left:3%;right:3%;top:4.6%;border-radius:clamp(6px,1vw,14px);overflow:hidden;transform-origin:96% 97%;transition:transform .5s cubic-bezier(.5,0,.2,1),opacity .25s .2s}
+.win img{width:100%;aspect-ratio:1280/790}
+.mini{position:absolute;right:3%;bottom:4.6%;width:34%;border-radius:clamp(8px,1.2vw,18px);overflow:hidden;transform:scale(1.6);transform-origin:100% 100%;opacity:0;transition:transform .5s var(--spring) .2s,opacity .2s .2s}
+.mini img{width:100%}
+.doc{position:absolute;left:22%;right:22%;top:9%;bottom:-4%;padding:5% 6%;border-radius:clamp(6px,1vw,14px);background:#F1EFEC;opacity:0;transition:opacity .3s}
+.doc i{display:block;height:2.6%;margin-bottom:3.4%;border-radius:9px;background:#D3CEC7}
+.doc i:first-child{height:6%;width:46%;background:#8C857C;margin-bottom:6%}
+.doc i:nth-child(4n){width:62%;margin-bottom:7%}
+.table.s .win{transform:scale(.3);opacity:0}.table.s .mini{transform:none;opacity:1}.table.s .doc{opacity:1}
+.keycaps{display:flex;flex-wrap:wrap;gap:12px 30px;margin-top:28px;font-weight:700;font-size:16px}
+kbd{display:inline-block;min-width:36px;padding:3px 11px;margin-right:9px;border-radius:10px;background:var(--ink);color:#fff;font:800 15px/1.7 Bricolage,sans-serif;text-align:center}
+
+/* 隐私 */
+.mine{background:var(--green)}
+.mine .two{align-items:start}
+.mine table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.55}
+.mine caption{text-align:left;font-weight:700;font-size:19px;padding-bottom:12px}
+.mine th,.mine td{text-align:left;vertical-align:top;padding:16px 0;border-top:2px solid rgba(23,19,15,.16)}
+.mine th{width:44%;padding-right:20px}
+.log{margin-top:clamp(56px,7vw,96px)}
+.log dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 32px}
+.log dt{font:800 24px/1.4 Bricolage}
+.log dd{color:var(--sub);padding-top:3px}
+
 /* 外观 */
 .seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px}
 .seg button{min-height:50px;padding:0 22px;border-radius:25px;background:var(--soft);font-weight:700;transition:border-radius .4s var(--spring)}
@@ -171,6 +214,7 @@ footer span{margin-right:auto}
 
 @media(max-width:900px){
  .two,.stage,.faq{grid-template-columns:minmax(0,1fr)}
+ .desk .head{grid-template-columns:minmax(0,1fr)}
  .top{gap:20px}.top .hide{display:none}
  .player{justify-self:center}.disc{width:74%}
  .bits>div,.bits .xl{grid-column:span 3}
@@ -183,6 +227,9 @@ footer span{margin-right:auto}
  .steps{grid-template-columns:minmax(0,1fr);gap:20px}
  .pages{grid-template-columns:repeat(8,150px);overflow-x:auto;margin-inline:-20px;padding-inline:20px;scrollbar-width:none}
  .cta{flex:1 1 auto;justify-content:center}
+ .desk .seg .shrink{margin-left:0}
+ .mini{width:58%}.doc{left:8%;right:8%}
+ .mine th{width:40%}
  .get .cta{display:flex}
  .get .cta+.cta{margin:12px 0 0}
 }
@@ -194,14 +241,14 @@ footer span{margin-right:auto}
 <header class="hero" id="hero">
  <nav class="wrap top" aria-label="主导航">
   <a class="logo big" href="#hero"><img src="assets/icon.webp" alt="">声屿</a>
-  <a class="hide" href="#topics">发现</a><a class="hide" href="#listen">收听</a><a class="hide" href="#looks">外观</a><a href="#get">下载</a>
+  <a class="hide" href="#topics">发现</a><a class="hide" href="#listen">收听</a><a class="hide" href="#desk">电脑版</a><a class="hide" href="#looks">外观</a><a href="#get">下载</a>
  </nav>
  <div class="wrap stage">
   <div>
    <h1>不用注册，<br>打开就听。</h1>
    <p>声屿是一款播客应用，手机和电脑都能用。选几个感兴趣的话题，首页就有节目；订阅、下载和收听进度，都存在你自己的设备里。</p>
-   <div class="acts"><a class="cta" href="#get">下载声屿</a></div>
-   <p>0.5.0 · 免费 · 安卓 / Windows</p>
+   <div class="acts"><a class="cta" id="dl" href="#get">下载声屿</a></div>
+   <p id="dn">0.5.0 · 免费 · 安卓 / Windows</p>
    <div class="shows" id="shows" role="group" aria-label="换一档节目"></div>
   </div>
   <div class="player" id="player">
@@ -241,6 +288,26 @@ footer span{margin-right:auto}
  </div>
 </section>
 
+<section class="sec" id="pages-tour">
+ <div class="wrap"><h2>节目是什么颜色，<br>页面就是什么颜色</h2></div>
+ <div class="shots" tabindex="0" role="group" aria-label="声屿的几个页面，可以左右滑动">
+  <figure><div class="phone"><img loading="lazy" src="assets/show.webp" width="585" height="1266" alt="节目页：顶部整块是节目色，下面是单集列表"></div><figcaption><b>节目页</b>只看没听过的，或者从最早一集开始。单集很多的节目，先显示最近几集。</figcaption></figure>
+  <figure><div class="phone"><img loading="lazy" src="assets/episode.webp" width="585" height="1266" alt="单集页：章节列表，正在听的一章高亮"></div><figcaption><b>单集页</b>章节和简介都重新排过版，时间轴的每一行都能点。</figcaption></figure>
+  <figure><div class="phone"><img loading="lazy" src="assets/player.webp" width="585" height="1266" alt="播放页：花边封面、波浪进度条和大播放键"></div><figcaption><b>播放页</b>三个大按钮，不用看着也按得准。下面是倍速、定时、下载和章节。</figcaption></figure>
+  <figure><div class="phone"><img loading="lazy" src="assets/library.webp" width="585" height="1266" alt="资料库：订阅的节目叠成卡片，下面是最近更新"></div><figcaption><b>资料库</b>订阅、下载、历史都在这里，可以按更新时间、名称或未听数量排。</figcaption></figure>
+  <figure><div class="phone"><img loading="lazy" src="assets/search.webp" width="585" height="1266" alt="搜索页：最近搜索、热门搜索和分类"></div><figcaption><b>搜索</b>节目、单集、主播一起搜。没想好听什么，就按分类逛。</figcaption></figure>
+ </div>
+</section>
+
+<section class="sec field desk" id="desk">
+ <div class="wrap">
+  <div class="head"><h2>坐到电脑前，<br>换个大窗口听</h2><p class="lead" id="dt" aria-live="polite"></p></div>
+  <div class="seg" id="ds" role="group" aria-label="切换窗口布局"></div>
+  <div class="table" id="table"><div class="doc" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="win"><img id="di" src="assets/desk-columns.webp" width="1600" height="988" alt=""></div><div class="mini"><img src="assets/mini.webp" width="720" height="274" alt="迷你小窗：封面、进度条和三个按钮"></div></div>
+  <div class="keycaps"><span><kbd>空格</kbd>播放 / 暂停</span><span><kbd>←</kbd><kbd>→</kbd>后退 15 秒 / 前进 30 秒</span><span><kbd>Ctrl K</kbd>搜索</span><span><kbd>Ctrl M</kbd>迷你小窗</span></div>
+ </div>
+</section>
+
 <section class="sec wrap" id="listen">
  <h2>听的时候，手边都有</h2>
  <div class="bits">
@@ -272,6 +339,35 @@ footer span{margin-right:auto}
  <div class="phone"><img id="li" src="assets/home.webp" width="585" height="1266" alt="声屿首页，色块外观"></div>
 </section>
 
+<section class="sec field mine" id="mine">
+ <div class="wrap two">
+  <div><h2>听了什么，<br>只有你知道</h2><p class="lead">没有账号，也没有统计和广告代码。订阅、进度、下载和收听记录都留在你的设备上。</p><p class="lead">代码是公开的，<a href="https://github.com/jacknnnbauer/isle">可以自己看</a>。</p></div>
+  <table><caption>什么时候会联网</caption><tbody>
+   <tr><th scope="row">看推荐、榜单，搜索</th><td>Apple 播客的公开目录</td></tr>
+   <tr><th scope="row">打开节目、播放、下载</th><td>节目自己的 RSS 和音频地址</td></tr>
+   <tr><th scope="row">订阅源没有清楚的封面</th><td>节目自己的网站，取它的图标</td></tr>
+   <tr><th scope="row">第一次显示某些字体</th><td>Google Fonts</td></tr>
+  </tbody></table>
+ </div>
+</section>
+
+<section class="sec wrap faq">
+ <h2>你可能想问</h2>
+ <div>
+  <details open><summary>要花钱吗？有广告吗？</summary><p>免费，声屿自己不放广告。节目里主播口播的广告属于节目内容，不归声屿管。</p></details>
+  <details><summary>节目从哪里来？</summary><p>推荐、榜单和搜索用的是 Apple 播客的公开目录，音频直接从每档节目自己的地址播放。搜不到的节目，可以粘贴它的 RSS 链接来订阅。</p></details>
+  <details><summary>我的收听记录会上传吗？</summary><p>不会。订阅、进度和收听记录都只存在你的设备上，手机和电脑之间不会同步。换设备时，先导出 OPML，订阅就能带过去；收听进度暂时带不走。</p></details>
+  <details><summary>为什么没有上架应用商店？</summary><p>目前只在 GitHub 上发布，源代码也在那里，可以自己查看和编译。</p></details>
+  <details><summary>更新后订阅还在吗？</summary><p>在。先退出声屿，再直接覆盖安装新版本就行，不要先卸载。</p></details>
+ </div>
+ <h2 class="log">最近更新</h2>
+ <div class="log"><dl>
+  <dt>0.5.0</dt><dd>新增 Windows 版。节目简介重新排版，时间轴可以点；单集很多的节目打开更快；一次导入很多订阅源不再卡住。</dd>
+  <dt>0.4.1</dt><dd>节目页先显示最近几集，不用等全部读完；首页、资料库、我的可以左右滑动切换。</dd>
+  <dt>0.4.0</dt><dd>第一个公开版本。</dd>
+ </dl></div>
+</section>
+
 <section class="sec field get" id="get">
  <svg viewBox="0 0 100 100" aria-hidden="true"><path data-f="12,.06"/></svg>
  <div class="wrap">
@@ -284,16 +380,6 @@ footer span{margin-right:auto}
    <li>允许安装<span>声屿没有上架应用商店。手机提示「来源未知」时，选择继续安装；电脑弹出蓝色提示时，点「更多信息」，再点「仍要运行」。</span></li>
    <li>选话题，开始听<span>不用填手机号，也不用登录。</span></li>
   </ol>
- </div>
-</section>
-
-<section class="sec wrap faq">
- <h2>你可能想问</h2>
- <div>
-  <details open><summary>要花钱吗？有广告吗？</summary><p>免费，声屿自己不放广告。节目里主播口播的广告属于节目内容，不归声屿管。</p></details>
-  <details><summary>节目从哪里来？</summary><p>推荐、榜单和搜索用的是 Apple 播客的公开目录，音频直接从每档节目自己的地址播放。搜不到的节目，可以粘贴它的 RSS 链接来订阅。</p></details>
-  <details><summary>我的收听记录会上传吗？</summary><p>不会。订阅、进度和收听记录都只存在你的设备上，手机和电脑之间不会同步。换设备时，先导出 OPML，订阅就能带过去；收听进度暂时带不走。</p></details>
-  <details><summary>更新后订阅还在吗？</summary><p>在。先退出声屿，再直接覆盖安装新版本就行，不要先卸载。</p></details>
  </div>
 </section>
 </main>
@@ -352,6 +438,20 @@ $('pages').innerHTML=P.map(([a,b,c,k],i)=>`<div class="${c==='blue'?'w':''}" sty
 let n=0,last=0;const tap=$('tap');
 tap.onclick=()=>{const t=Date.now();n=t-last<600?n+1:1;last=t;tap.classList.remove('b');void tap.offsetWidth;tap.classList.add('b');
  if(n>=3){n=0;$('tapn').textContent='打开了，八页回顾';const g=$('pages');g.classList.remove('go');void g.offsetWidth;g.classList.add('go')}else $('tapn').textContent=n===1?'再快点两下':'还差一下'};
+
+/* 电脑版 */
+const D=[['三栏','columns','导航、内容、正在播放各占一栏，窗口越宽越舒服。'],['顶栏','topbar','内容铺满整个窗口，播放条收在底部。'],['一屏','board','正在播放、最近更新、推荐和收听时长，摆在一个画面里。']];
+const ds=$('ds'),tb=$('table');ds.innerHTML=D.map(d=>`<button>${d[0]}</button>`).join('')+'<button class="shrink" aria-pressed="false">收成小窗</button>';
+const sh=ds.lastChild,small=k=>{tb.classList.toggle('s',k);sh.setAttribute('aria-pressed',k);sh.textContent=k?'回到大窗口':'收成小窗'};
+const lay=i=>{small(false);$('di').src=`assets/desk-${D[i][1]}.webp`;$('di').alt='声屿 Windows 版，'+D[i][0]+'布局';$('dt').textContent=D[i][2];[...ds.children].slice(0,3).forEach((b,j)=>b.setAttribute('aria-pressed',j===i))};
+ds.onclick=e=>{const i=[...ds.children].indexOf(e.target);if(i===3){const k=!tb.classList.contains('s');small(k);$('dt').textContent=k?'写东西的时候，收成一小块放在角落。':D[[...ds.children].findIndex(b=>b.getAttribute('aria-pressed')==='true')][2]}else if(i>=0)lay(i)};lay(0);
+
+/* 首屏按钮：认得出系统就直接下载对应的安装包 */
+{const u=navigator.userAgent,d=$('dl');
+ if(/Android/.test(u)){d.href=$('apk').href;d.textContent='下载安卓版';$('dn').textContent='0.5.0 · 免费 · 25.1 MB'}
+ else if(/Windows NT/.test(u)){d.href=$('exe').href;d.textContent='下载 Windows 版';$('dn').textContent='0.5.0 · 免费 · 17.4 MB'}
+ else if(/iPhone|iPad/.test(u))$('dn').textContent='0.5.0 · 免费 · 安卓 / Windows，iPhone 版还没有发布';
+ if(d.textContent!=='下载声屿'){const a=document.createElement('a');a.className='other';a.href='#get';a.textContent='其他系统';d.after(a)}}
 
 const L=[['色块','home','默认的样子。大块颜色，大字，按钮按下去会变形。'],['深色','dark','颜色压低一档，夜里看不刺眼。可以跟随系统自动切换。'],['经典','classic','更收敛的一版：浅底、卡片，播放页用封面做模糊背景。'],['简洁','simple','没有推荐和榜单，首页只有你订阅的新单集。'],['English','english','切到英文，推荐和榜单也换成英文播客。']];
 const sg=$('seg');sg.innerHTML=L.map(l=>`<button>${l[0]}</button>`).join('');
